@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manage Course &amp; Topics — Teacher Portal</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <script src="/assets/vendor/lucide.min.js" defer></script>
+</head>
+<body data-page="course">
+  <div class="dashboard-shell">
+    <aside class="sidebar">
+      <a href="/" class="sidebar-brand">
+        <i data-lucide="graduation-cap" width="20" height="20"></i>
+        <span>ALS Teacher</span>
+      </a>
+      <ul class="sidebar-nav">
+        <li><a href="/teacher/dashboard.html" class="sidebar-link">Dashboard</a></li>
+        <li><a href="/teacher/courses.html" class="sidebar-link active">My Courses</a></li>
+        <li><a href="/teacher/questions.html" class="sidebar-link">Question Bank</a></li>
+        <li><a href="/teacher/students.html" class="sidebar-link">Students &amp; Results</a></li>
+        <li><a href="/teacher/risk-alerts.html" class="sidebar-link">Risk &amp; Support</a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
+      </div>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div>
+          <h1 id="course-heading" class="topbar-title">Loading course...</h1>
+          <p id="user-meta" class="topbar-subtitle">Edit course details and manage topics.</p>
+        </div>
+        <a href="/teacher/courses.html" class="btn btn-secondary btn-sm">Back to Courses</a>
+      </header>
+
+      <main class="dashboard-content">
+        <p id="course-detail-feedback" class="status-note hidden"></p>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Edit Course Details</h2>
+          </div>
+          <form id="edit-course-form" class="form-grid">
+            <div class="form-group-inline">
+              <label for="edit-course-title" class="form-label-sm">Course Title</label>
+              <input id="edit-course-title" type="text" class="form-control" required minlength="2" />
+            </div>
+            <div class="form-group-inline">
+              <label for="edit-course-desc" class="form-label-sm">Description</label>
+              <textarea id="edit-course-desc" rows="2" class="form-control"></textarea>
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary btn-sm">Save Course Changes</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Add Topic</h2>
+          </div>
+          <form id="add-topic-form" class="form-grid">
+            <div class="form-row-2">
+              <div class="form-group-inline">
+                <label for="topic-title-input" class="form-label-sm">Topic Title</label>
+                <input id="topic-title-input" type="text" class="form-control" placeholder="e.g. Recursion" required minlength="2" />
+              </div>
+              <div class="form-group-inline">
+                <label for="topic-desc-input" class="form-label-sm">Topic Description</label>
+                <input id="topic-desc-input" type="text" class="form-control" placeholder="Optional description" />
+              </div>
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary btn-sm">Add Topic</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Course Topics</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Description</th>
+                  <th>Questions</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="topics-table-body">
+                <tr><td colspan="4">Loading topics...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/js/teacher.js"></script>
+</body>
+</html>
+

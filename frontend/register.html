@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Registration — Adaptive Learning System</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/auth.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+  <script src="/assets/vendor/lucide.min.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <i data-lucide="graduation-cap" width="20" height="20"></i>
+        </span>
+        <span>Adaptive Learning System</span>
+      </a>
+      <div class="nav-actions" style="display: flex;">
+        <a href="/" class="btn btn-secondary btn-sm">Home</a>
+        <a href="/login.html" class="btn btn-primary btn-sm">Login</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-main">
+    <section class="auth-card" aria-labelledby="register-heading">
+      <div class="auth-header">
+        <h1 id="register-heading" class="auth-title">Student Registration</h1>
+        <p class="auth-subtitle">Public registration creates a Student account.</p>
+      </div>
+
+      <div id="auth-error" class="alert alert-error hidden" role="alert"></div>
+
+      <form id="register-form" novalidate>
+        <div class="form-group">
+          <label for="full_name" class="form-label">Full Name</label>
+          <input
+            id="full_name"
+            name="full_name"
+            type="text"
+            class="form-input"
+            placeholder="e.g. Ayush Kumar Maurya"
+            autocomplete="name"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="email" class="form-label">Email Address</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            class="form-input"
+            placeholder="you@example.com"
+            autocomplete="email"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="password" class="form-label">Password</label>
+          <div class="password-wrap">
+            <input
+              id="password"
+              name="password"
+              type="password"
+              class="form-input"
+              placeholder="Minimum 6 characters"
+              autocomplete="new-password"
+              required
+              minlength="6"
+            />
+            <button
+              type="button"
+              class="toggle-password-btn"
+              data-target="password"
+              aria-label="Toggle password visibility"
+            >
+              Show
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="confirm_password" class="form-label">Confirm Password</label>
+          <div class="password-wrap">
+            <input
+              id="confirm_password"
+              name="confirm_password"
+              type="password"
+              class="form-input"
+              placeholder="Re-enter password"
+              autocomplete="new-password"
+              required
+              minlength="6"
+            />
+            <button
+              type="button"
+              class="toggle-password-btn"
+              data-target="confirm_password"
+              aria-label="Toggle confirm password visibility"
+            >
+              Show
+            </button>
+          </div>
+        </div>
+
+        <button id="register-submit-btn" type="submit" class="btn btn-primary auth-submit">
+          Create Student Account
+        </button>
+      </form>
+
+      <p class="auth-footer">
+        Already registered? <a href="/login.html">Sign in here</a>
+      </p>
+    </section>
+  </main>
+
+  <script type="module" src="/js/auth.js"></script>
+</body>
+</html>
+

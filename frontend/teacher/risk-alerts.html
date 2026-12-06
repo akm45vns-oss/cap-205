@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Risk Analytics &amp; Learning Support — Teacher Portal</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+  <script src="/assets/vendor/lucide.min.js" defer></script>
+  <script src="/assets/vendor/chart.umd.min.js" defer></script>
+</head>
+<body data-page="risk-alerts">
+  <div class="dashboard-shell">
+    <aside class="sidebar">
+      <a href="/" class="sidebar-brand">
+        <i data-lucide="graduation-cap" width="20" height="20"></i>
+        <span>ALS Teacher</span>
+      </a>
+      <ul class="sidebar-nav">
+        <li><a href="/teacher/dashboard.html" class="sidebar-link">Dashboard</a></li>
+        <li><a href="/teacher/courses.html" class="sidebar-link">My Courses</a></li>
+        <li><a href="/teacher/questions.html" class="sidebar-link">Question Bank</a></li>
+        <li><a href="/teacher/students.html" class="sidebar-link">Students &amp; Results</a></li>
+        <li><a href="/teacher/risk-alerts.html" class="sidebar-link active">Risk &amp; Support</a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
+      </div>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div>
+          <h1 class="topbar-title">Learning Support &amp; At-Risk ML Analytics</h1>
+          <p id="user-meta" class="topbar-subtitle">
+            Live platform learning support indicators clearly separated from OULAD ML predictions.
+          </p>
+        </div>
+        <span class="badge badge-info">Teacher Portal</span>
+      </header>
+
+      <main class="dashboard-content">
+        <!-- SECTION A: LIVE PLATFORM STUDENT LEARNING SUPPORT -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Live Student Learning Support (Platform Data)</h2>
+            <span class="badge badge-info">Rule-Based Platform Indicators</span>
+          </div>
+          <p class="status-note" style="margin-top: 0; margin-bottom: var(--space-4);">
+            Computed strictly from actual platform quiz attempts and BKT topic mastery in your courses.
+            These are <strong>rule-based learning support indicators</strong>, not trained OULAD predictions.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Attempts</th>
+                  <th>Accuracy</th>
+                  <th>Avg Mastery</th>
+                  <th>Status</th>
+                  <th>Indicators &amp; Remedial Topics</th>
+                </tr>
+              </thead>
+              <tbody id="live-support-body">
+                <tr><td colspan="6">Loading live student learning support...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- SECTION B: OULAD ML PREDICTION DEMONSTRATION -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">OULAD Academic Risk Prediction Demonstration (Day-60 ML Model)</h2>
+            <span id="oulad-model-badge" class="badge badge-warning">Checking model...</span>
+          </div>
+          <p class="status-note" style="margin-top: 0; margin-bottom: var(--space-4);">
+            <strong>Research Dataset Demonstration Only:</strong> Records below come from anonymised
+            held-out test rows of the Open University Learning Analytics Dataset (OULAD), NOT students
+            registered on this platform. Classifier outputs are <strong>uncalibrated risk scores</strong>.
+          </p>
+
+          <div class="form-grid" style="margin-bottom: var(--space-5);">
+            <div class="form-row-2">
+              <div class="form-group-inline">
+                <label for="oulad-example-select" class="form-label-sm">Select Held-Out OULAD Research Example</label>
+                <select id="oulad-example-select" class="form-control">
+                  <option value="">Loading held-out examples...</option>
+                </select>
+              </div>
+              <div class="form-group-inline" style="justify-content: flex-end;">
+                <button id="run-oulad-predict-btn" type="button" class="btn btn-primary btn-sm">
+                  Predict Risk Score
+                </button>
+              </div>
+            </div>
+
+            <div class="stats-grid">
+              <div class="form-group-inline">
+                <label for="feat-clicks" class="form-label-sm">Total VLE Clicks (≤60d)</label>
+                <input id="feat-clicks" type="number" step="1" min="0" class="form-control oulad-feat-input" />
+              </div>
+              <div class="form-group-inline">
+                <label for="feat-days" class="form-label-sm">Active VLE Days (≤60d)</label>
+                <input id="feat-days" type="number" step="1" min="0" class="form-control oulad-feat-input" />
+              </div>
+              <div class="form-group-inline">
+                <label for="feat-avg-clicks" class="form-label-sm">Avg Daily Clicks</label>
+                <input id="feat-avg-clicks" type="number" step="0.01" min="0" class="form-control oulad-feat-input" />
+              </div>
+              <div class="form-group-inline">
+                <label for="feat-since-last" class="form-label-sm">Days Since Last Activity</label>
+                <input id="feat-since-last" type="number" step="1" min="0" max="60" class="form-control oulad-feat-input" placeholder="Blank = none" />
+              </div>
+              <div class="form-group-inline">
+                <label for="feat-submitted" class="form-label-sm">Assessments Submitted (≤60d)</label>
+                <input id="feat-submitted" type="number" step="1" min="0" class="form-control oulad-feat-input" />
+              </div>
+              <div class="form-group-inline">
+                <label for="feat-avg-score" class="form-label-sm">Avg Assessment Score (0-100)</label>
+                <input id="feat-avg-score" type="number" step="0.01" min="0" max="100" class="form-control oulad-feat-input" placeholder="Blank = none" />
+              </div>
+              <div class="form-group-inline">
+                <label for="feat-missed" class="form-label-sm">Due Assessments Missed</label>
+                <input id="feat-missed" type="number" step="1" min="0" class="form-control oulad-feat-input" />
+              </div>
+            </div>
+          </div>
+
+          <p id="oulad-input-modified-note" class="phase-notice hidden" style="margin-bottom: var(--space-4);"></p>
+
+          <div id="oulad-prediction-output" class="stats-grid" style="margin-bottom: var(--space-4);">
+            <div class="stat-card">
+              <p class="stat-label">Uncalibrated Risk Score</p>
+              <p id="pred-risk-score" class="stat-value">—</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Predicted Risk Category</p>
+              <p id="pred-risk-category" class="stat-value" style="font-size: var(--text-xl);">—</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Actual Dataset Outcome (Evaluation)</p>
+              <p id="pred-actual-outcome" class="stat-value" style="font-size: var(--text-lg);">—</p>
+            </div>
+          </div>
+          <p id="oulad-pred-disclaimer" class="status-note" style="margin-top: 0;"></p>
+        </section>
+
+        <!-- MODEL EVALUATION SUMMARY & CHARTS -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Model Performance &amp; Offline Evaluation (Saved JSON)</h2>
+            <span id="eval-meta-badge" class="badge badge-info">Day-60 Cutoff</span>
+          </div>
+          <p id="eval-dataset-summary" class="status-note" style="margin-top: 0; margin-bottom: var(--space-4);"></p>
+
+          <div class="table-wrap" style="margin-bottom: var(--space-6);">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Accuracy</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-Score</th>
+                  <th>ROC-AUC</th>
+                </tr>
+              </thead>
+              <tbody id="model-comparison-body">
+                <tr><td colspan="6">Loading evaluation metrics...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="grid-2" style="margin-bottom: var(--space-6);">
+            <div>
+              <h3 class="feature-title" style="font-size: var(--text-base);">Random Forest vs Logistic Regression</h3>
+              <div class="chart-container">
+                <canvas id="model-comparison-chart"></canvas>
+              </div>
+            </div>
+            <div>
+              <h3 class="feature-title" style="font-size: var(--text-base);">Confusion Matrix (Selected Model)</h3>
+              <div id="confusion-matrix-table-wrap" class="table-wrap" style="margin-bottom: var(--space-3);"></div>
+              <img src="/ml-results/confusion_matrix.png" alt="OULAD Confusion Matrix" class="eval-chart-img" />
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom: var(--space-6);">
+            <div>
+              <h3 class="feature-title" style="font-size: var(--text-base);">ROC Curve (Held-Out Test Set)</h3>
+              <img src="/ml-results/roc_curve.png" alt="OULAD ROC Curve" class="eval-chart-img" />
+            </div>
+            <div>
+              <h3 class="feature-title" style="font-size: var(--text-base);">Feature Importance (Random Forest)</h3>
+              <img src="/ml-results/feature_importance.png" alt="OULAD Feature Importance" class="eval-chart-img" />
+            </div>
+          </div>
+
+          <div class="card" style="background-color: var(--color-bg-page); margin-bottom: var(--space-4);">
+            <h3 class="feature-title" style="font-size: var(--text-base);">Offline BKT Evaluation (ASSISTments)</h3>
+            <p id="bkt-eval-summary" class="feature-text">Loading BKT offline evaluation...</p>
+          </div>
+
+          <div class="phase-notice">
+            <strong>Model Limitations Notice:</strong>
+            OULAD risk scores are uncalibrated classifier probabilities trained on Day-60 historical Open University records; thresholds (&lt;0.40 Low, 0.40–0.69 Moderate, ≥0.70 High) are illustrative prototype choices and do not guarantee academic outcomes or generalize directly to incompatible platform quiz features.
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/js/teacher.js"></script>
+</body>
+</html>

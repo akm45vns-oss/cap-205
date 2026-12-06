@@ -1,0 +1,15 @@
+{
+  "dataset": "assistments_2009_2010.csv",
+  "parameters": {
+    "p_l0": 0.2,
+    "p_t": 0.1,
+    "p_g": 0.2,
+    "p_s": 0.1,
+    "note": "Fixed prototype parameters (not fitted on evaluation data)."
+  },
+  "total_interactions_evaluated": 251405,
+  "unique_students": 4151,
+  "unique_skills": 101,
+  "roc_auc": 0.6783,
+  "brier_score": 0.2226
+}

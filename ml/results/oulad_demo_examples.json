@@ -1,0 +1,230 @@
+[
+  {
+    "example_id": "OULAD-TEST-01",
+    "label": "Held-out Research Example #1 (High Risk)",
+    "module_presentation": "AAA / 2013J",
+    "features": {
+      "total_vle_clicks_60d": 427.0,
+      "active_vle_days_60d": 15.0,
+      "avg_daily_clicks_60d": 28.47,
+      "days_since_last_activity_60d": 21.0,
+      "assessments_submitted_60d": 1.0,
+      "avg_assessment_score_60d": 74.0,
+      "assessments_missed_due_60d": 1.0
+    },
+    "predicted_risk_probability": 0.9555,
+    "predicted_risk_category": "High Risk",
+    "actual_final_result": "Fail",
+    "actual_at_risk_label": 1,
+    "model_name": "Random Forest"
+  },
+  {
+    "example_id": "OULAD-TEST-02",
+    "label": "Held-out Research Example #2 (High Risk)",
+    "module_presentation": "AAA / 2013J",
+    "features": {
+      "total_vle_clicks_60d": 190.0,
+      "active_vle_days_60d": 21.0,
+      "avg_daily_clicks_60d": 9.05,
+      "days_since_last_activity_60d": 14.0,
+      "assessments_submitted_60d": 1.0,
+      "avg_assessment_score_60d": 65.0,
+      "assessments_missed_due_60d": 1.0
+    },
+    "predicted_risk_probability": 0.8583,
+    "predicted_risk_category": "High Risk",
+    "actual_final_result": "Withdrawn",
+    "actual_at_risk_label": 1,
+    "model_name": "Random Forest"
+  },
+  {
+    "example_id": "OULAD-TEST-03",
+    "label": "Held-out Research Example #3 (High Risk)",
+    "module_presentation": "AAA / 2013J",
+    "features": {
+      "total_vle_clicks_60d": 127.0,
+      "active_vle_days_60d": 9.0,
+      "avg_daily_clicks_60d": 14.11,
+      "days_since_last_activity_60d": 7.0,
+      "assessments_submitted_60d": 1.0,
+      "avg_assessment_score_60d": 64.0,
+      "assessments_missed_due_60d": 1.0
+    },
+    "predicted_risk_probability": 0.8344,
+    "predicted_risk_category": "High Risk",
+    "actual_final_result": "Fail",
+    "actual_at_risk_label": 1,
+    "model_name": "Random Forest"
+  },
+  {
+    "example_id": "OULAD-TEST-04",
+    "label": "Held-out Research Example #4 (High Risk)",
+    "module_presentation": "AAA / 2013J",
+    "features": {
+      "total_vle_clicks_60d": 272.0,
+      "active_vle_days_60d": 18.0,
+      "avg_daily_clicks_60d": 15.11,
+      "days_since_last_activity_60d": 0.0,
+      "assessments_submitted_60d": 1.0,
+      "avg_assessment_score_60d": 57.0,
+      "assessments_missed_due_60d": 1.0
+    },
+    "predicted_risk_probability": 0.7123,
+    "predicted_risk_category": "High Risk",
+    "actual_final_result": "Fail",
+    "actual_at_risk_label": 1,
+    "model_name": "Random Forest"
+  },
+  {
+    "example_id": "OULAD-TEST-05",
+    "label": "Held-out Research Example #5 (Moderate Risk)",
+    "module_presentation": "AAA / 2013J",
+    "features": {
+      "total_vle_clicks_60d": 669.0,
+      "active_vle_days_60d": 26.0,
+      "avg_daily_clicks_60d": 25.73,
+      "days_since_last_activity_60d": 7.0,
+      "assessments_submitted_60d": 2.0,
+      "avg_assessment_score_60d": 69.0,
+      "assessments_missed_due_60d": 0.0
+    },
+    "predicted_risk_probability": 0.5177,
+    "predicted_risk_category": "Moderate Risk",
+    "actual_final_result": "Pass",
+    "actual_at_risk_label": 0,
+    "model_name": "Random Forest"
+  },
+  {
+    "example_id": "OULAD-TEST-06",
+    "label": "Held-out Research Example #6 (Moderate Risk)",
+    "module_presentation": "AAA / 2013J",
+    "features": {
+      "total_vle_clicks_60d": 697.0,
+      "active_vle_days_60d": 36.0,
+      "avg_daily_clicks_60d": 19.36,
+      "days_since_last_activity_60d": 7.0,
+      "assessments_submitted_60d": 2.0,
+      "avg_assessment_score_60d": 72.0,
+      "assessments_missed_due_60d": 0.0
+    },
+    "predicted_risk_probability": 0.533,
+    "predicted_risk_category": "Moderate Risk",
+    "actual_final_result": "Pass",
+    "actual_at_risk_label": 0,
+    "model_name": "Random Forest"
+  },
+  {
+    "example_id": "OULAD-TEST-07",
+    "label": "Held-out Research Example #7 (Moderate Risk)",
+    "module_presentation": "AAA / 2013J",
+    "features": {
+      "total_vle_clicks_60d": 170.0,
+      "active_vle_days_60d": 10.0,
+      "avg_daily_clicks_60d": 17.0,
+      "days_since_last_activity_60d": 9.0,
+      "assessments_submitted_60d": 2.0,
+      "avg_assessment_score_60d": 67.0,
+      "assessments_missed_due_60d": 0.0
+    },
+    "predicted_risk_probability": 0.5396,
+    "predicted_risk_category": "Moderate Risk",
+    "actual_final_result": "Withdrawn",
+    "actual_at_risk_label": 1,
+    "model_name": "Random Forest"
+  },
+  {
+    "example_id": "OULAD-TEST-08",
+    "label": "Held-out Research Example #8 (Moderate Risk)",
+    "module_presentation": "AAA / 2013J",
+    "features": {
+      "total_vle_clicks_60d": 653.0,
+      "active_vle_days_60d": 35.0,
+      "avg_daily_clicks_60d": 18.66,
+      "days_since_last_activity_60d": 0.0,
+      "assessments_submitted_60d": 1.0,
+      "avg_assessment_score_60d": 75.0,
+      "assessments_missed_due_60d": 1.0
+    },
+    "predicted_risk_probability": 0.5025,
+    "predicted_risk_category": "Moderate Risk",
+    "actual_final_result": "Pass",
+    "actual_at_risk_label": 0,
+    "model_name": "Random Forest"
+  },
+  {
+    "example_id": "OULAD-TEST-09",
+    "label": "Held-out Research Example #9 (Low Risk)",
+    "module_presentation": "AAA / 2013J",
+    "features": {
+      "total_vle_clicks_60d": 816.0,
+      "active_vle_days_60d": 41.0,
+      "avg_daily_clicks_60d": 19.9,
+      "days_since_last_activity_60d": 0.0,
+      "assessments_submitted_60d": 2.0,
+      "avg_assessment_score_60d": 71.5,
+      "assessments_missed_due_60d": 0.0
+    },
+    "predicted_risk_probability": 0.3796,
+    "predicted_risk_category": "Low Risk",
+    "actual_final_result": "Pass",
+    "actual_at_risk_label": 0,
+    "model_name": "Random Forest"
+  },
+  {
+    "example_id": "OULAD-TEST-10",
+    "label": "Held-out Research Example #10 (Low Risk)",
+    "module_presentation": "AAA / 2013J",
+    "features": {
+      "total_vle_clicks_60d": 1075.0,
+      "active_vle_days_60d": 40.0,
+      "avg_daily_clicks_60d": 26.88,
+      "days_since_last_activity_60d": 0.0,
+      "assessments_submitted_60d": 2.0,
+      "avg_assessment_score_60d": 79.0,
+      "assessments_missed_due_60d": 0.0
+    },
+    "predicted_risk_probability": 0.2355,
+    "predicted_risk_category": "Low Risk",
+    "actual_final_result": "Pass",
+    "actual_at_risk_label": 0,
+    "model_name": "Random Forest"
+  },
+  {
+    "example_id": "OULAD-TEST-11",
+    "label": "Held-out Research Example #11 (Low Risk)",
+    "module_presentation": "AAA / 2013J",
+    "features": {
+      "total_vle_clicks_60d": 1589.0,
+      "active_vle_days_60d": 53.0,
+      "avg_daily_clicks_60d": 29.98,
+      "days_since_last_activity_60d": 0.0,
+      "assessments_submitted_60d": 1.0,
+      "avg_assessment_score_60d": 81.0,
+      "assessments_missed_due_60d": 1.0
+    },
+    "predicted_risk_probability": 0.3203,
+    "predicted_risk_category": "Low Risk",
+    "actual_final_result": "Pass",
+    "actual_at_risk_label": 0,
+    "model_name": "Random Forest"
+  },
+  {
+    "example_id": "OULAD-TEST-12",
+    "label": "Held-out Research Example #12 (Low Risk)",
+    "module_presentation": "AAA / 2013J",
+    "features": {
+      "total_vle_clicks_60d": 1514.0,
+      "active_vle_days_60d": 61.0,
+      "avg_daily_clicks_60d": 24.82,
+      "days_since_last_activity_60d": 0.0,
+      "assessments_submitted_60d": 2.0,
+      "avg_assessment_score_60d": 80.5,
+      "assessments_missed_due_60d": 0.0
+    },
+    "predicted_risk_probability": 0.1531,
+    "predicted_risk_category": "Low Risk",
+    "actual_final_result": "Pass",
+    "actual_at_risk_label": 0,
+    "model_name": "Random Forest"
+  }
+]

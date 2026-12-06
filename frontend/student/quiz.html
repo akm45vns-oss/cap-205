@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Practice Quiz — Adaptive Learning System</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <script src="/assets/vendor/lucide.min.js" defer></script>
+</head>
+<body data-quiz-page="quiz">
+  <div class="dashboard-shell">
+    <aside class="sidebar">
+      <a href="/" class="sidebar-brand">
+        <i data-lucide="graduation-cap" width="20" height="20"></i>
+        <span>ALS Student</span>
+      </a>
+      <ul class="sidebar-nav">
+        <li><a href="/student/dashboard.html" class="sidebar-link">Dashboard</a></li>
+        <li><a href="/student/courses.html" class="sidebar-link active">Courses</a></li>
+        <li><a href="/student/history.html" class="sidebar-link">Quiz History</a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
+      </div>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div>
+          <h1 id="quiz-topic-title" class="topbar-title">Practice Quiz</h1>
+          <p id="quiz-course-title" class="topbar-subtitle">Loading session...</p>
+        </div>
+        <a href="/student/courses.html" class="btn btn-secondary btn-sm">Exit Quiz</a>
+      </header>
+
+      <main class="dashboard-content">
+        <section class="card" style="max-width: 760px;">
+          <div class="card-header">
+            <span id="quiz-progress-label" class="card-title">Question — of —</span>
+            <div class="card-actions">
+              <span id="quiz-mastery-badge" class="badge badge-info">Mastery: —</span>
+              <span id="quiz-difficulty-badge" class="badge badge-info">—</span>
+            </div>
+          </div>
+
+          <div class="quiz-progress-track">
+            <div id="quiz-progress-fill" class="quiz-progress-fill" style="width: 0%;"></div>
+          </div>
+
+          <p id="quiz-error" class="status-note hidden" style="color: var(--color-error-text);"></p>
+
+          <h2 id="question-text" style="font-size: var(--text-lg); color: var(--color-navy-900); line-height: 1.5;">
+            Loading question...
+          </h2>
+
+          <div id="quiz-options" class="quiz-options-list"></div>
+
+          <div class="card-actions">
+            <button id="submit-answer-btn" type="button" class="btn btn-primary" disabled>
+              Submit Answer
+            </button>
+            <button id="next-question-btn" type="button" class="btn btn-secondary hidden">
+              Next Question
+            </button>
+          </div>
+
+          <div id="answer-feedback" class="feedback-box hidden"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/js/quiz.js"></script>
+</body>
+</html>
+

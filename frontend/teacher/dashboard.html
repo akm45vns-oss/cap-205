@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teacher Dashboard — Adaptive Learning System</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <script src="/assets/vendor/lucide.min.js" defer></script>
+</head>
+<body data-page="dashboard">
+  <div class="dashboard-shell">
+    <aside class="sidebar">
+      <a href="/" class="sidebar-brand">
+        <i data-lucide="graduation-cap" width="20" height="20"></i>
+        <span>ALS Teacher</span>
+      </a>
+      <ul class="sidebar-nav">
+        <li><a href="/teacher/dashboard.html" class="sidebar-link active">Dashboard</a></li>
+        <li><a href="/teacher/courses.html" class="sidebar-link">My Courses</a></li>
+        <li><a href="/teacher/questions.html" class="sidebar-link">Question Bank</a></li>
+        <li><a href="/teacher/students.html" class="sidebar-link">Students &amp; Results</a></li>
+        <li><a href="/teacher/risk-alerts.html" class="sidebar-link">Risk &amp; Support</a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
+      </div>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div>
+          <h1 id="welcome-heading" class="topbar-title">Loading teacher profile...</h1>
+          <p id="user-meta" class="topbar-subtitle">Verifying session...</p>
+        </div>
+        <div class="card-actions">
+          <a href="/teacher/courses.html" class="btn btn-secondary btn-sm">Courses</a>
+          <a href="/teacher/questions.html" class="btn btn-secondary btn-sm">Questions</a>
+          <a href="/teacher/risk-alerts.html" class="btn btn-primary btn-sm">Risk &amp; Support</a>
+        </div>
+      </header>
+
+      <main class="dashboard-content">
+        <section class="stats-grid">
+          <div class="stat-card">
+            <p class="stat-label">Enrolled Students</p>
+            <p id="stat-enrolled-students" class="stat-value">—</p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-label">My Courses</p>
+            <p id="stat-my-courses" class="stat-value">—</p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-label">Total Questions</p>
+            <p id="stat-my-questions" class="stat-value">—</p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-label">Total Attempts</p>
+            <p id="stat-total-attempts" class="stat-value">—</p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-label">Cohort Accuracy</p>
+            <p id="stat-cohort-accuracy" class="stat-value">—</p>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Student-Topic Mastery Heatmap (BKT)</h2>
+            <div class="heatmap-legend" aria-label="Heatmap Colour Legend">
+              <span class="legend-item"><span class="legend-swatch heatmap-red"></span> &lt;40% (Low)</span>
+              <span class="legend-item"><span class="legend-swatch heatmap-amber"></span> 40–74% (Moderate)</span>
+              <span class="legend-item"><span class="legend-swatch heatmap-green"></span> ≥75% (Strong)</span>
+              <span class="legend-item"><span class="legend-swatch heatmap-grey"></span> Unattempted</span>
+            </div>
+          </div>
+          <div id="heatmap-container" class="table-wrap">
+            <p class="status-note" style="padding: var(--space-4);">Loading mastery heatmap...</p>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Learning Support Indicators (Low Estimated Mastery &lt; 40%)</h2>
+            <span class="badge badge-info">Rule-Based BKT Indicator</span>
+          </div>
+          <p class="status-note" style="margin-top: 0; margin-bottom: var(--space-3);">
+            These rule-based indicators highlight live platform learners with low BKT topic mastery (&lt; 40%). See <a href="/teacher/risk-alerts.html">Risk &amp; Support</a> for the OULAD ML demonstration.
+          </p>
+          <div id="low-mastery-list" class="status-list">
+            <p class="status-note">Checking mastery indicators...</p>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">My Courses</h2>
+            <a href="/teacher/courses.html" class="btn btn-primary btn-sm">Manage Courses</a>
+          </div>
+          <div id="teacher-courses-preview" class="course-grid">
+            <p class="status-note">Loading courses...</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/js/teacher.js"></script>
+</body>
+</html>

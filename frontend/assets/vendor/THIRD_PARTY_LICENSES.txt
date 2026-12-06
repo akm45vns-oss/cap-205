@@ -1,0 +1,16 @@
+THIRD-PARTY FRONTEND ASSETS
+===========================
+
+The files in this directory are locally bundled so the Adaptive Learning System
+prototype operates cleanly without internet access during academic demonstrations.
+
+1. Chart.js (chart.umd.min.js)
+   - Version: 4.4.6
+   - License: MIT License (https://github.com/chartjs/Chart.js/blob/master/LICENSE.md)
+   - Usage: Student BKT mastery progression chart on quiz results page.
+
+2. Lucide Icons (lucide.min.js)
+   - Version: 0.460.0
+   - License: ISC License (https://github.com/lucide-icons/lucide/blob/main/LICENSE)
+   - Usage: UI navigation and card icons across public and portal pages.
+

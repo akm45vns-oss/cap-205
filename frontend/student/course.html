@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Course Topics — Student Portal</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <script src="/assets/vendor/lucide.min.js" defer></script>
+</head>
+<body data-page="course">
+  <div class="dashboard-shell">
+    <aside class="sidebar">
+      <a href="/" class="sidebar-brand">
+        <i data-lucide="graduation-cap" width="20" height="20"></i>
+        <span>ALS Student</span>
+      </a>
+      <ul class="sidebar-nav">
+        <li><a href="/student/dashboard.html" class="sidebar-link">Dashboard</a></li>
+        <li><a href="/student/courses.html" class="sidebar-link active">Courses</a></li>
+        <li><a href="/student/history.html" class="sidebar-link">Quiz History</a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
+      </div>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div>
+          <h1 id="course-title" class="topbar-title">Loading course...</h1>
+          <p id="course-subtitle" class="topbar-subtitle">Select a topic to start a 5-question practice quiz.</p>
+        </div>
+        <a href="/student/courses.html" class="btn btn-secondary btn-sm">Back to Courses</a>
+      </header>
+
+      <main class="dashboard-content">
+        <p id="page-feedback" class="status-note hidden"></p>
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Course Topics</h2>
+            <span id="enroll-status-badge" class="badge badge-info">Checking...</span>
+          </div>
+          <div id="topics-grid" class="course-grid">
+            <p class="status-note">Loading topics...</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/js/student.js"></script>
+</body>
+</html>
+

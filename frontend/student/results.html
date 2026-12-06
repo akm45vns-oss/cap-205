@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Results — Adaptive Learning System</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <script src="/assets/vendor/lucide.min.js" defer></script>
+  <script src="/assets/vendor/chart.umd.min.js" defer></script>
+</head>
+<body data-quiz-page="results">
+  <div class="dashboard-shell">
+    <aside class="sidebar">
+      <a href="/" class="sidebar-brand">
+        <i data-lucide="graduation-cap" width="20" height="20"></i>
+        <span>ALS Student</span>
+      </a>
+      <ul class="sidebar-nav">
+        <li><a href="/student/dashboard.html" class="sidebar-link">Dashboard</a></li>
+        <li><a href="/student/courses.html" class="sidebar-link">Courses</a></li>
+        <li><a href="/student/history.html" class="sidebar-link active">Quiz History</a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
+      </div>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div>
+          <h1 id="result-heading" class="topbar-title">Quiz Results</h1>
+          <p id="result-subheading" class="topbar-subtitle">Loading results...</p>
+        </div>
+        <div class="card-actions">
+          <button id="practice-again-btn" type="button" class="btn btn-primary btn-sm hidden">
+            Practice Topic Again
+          </button>
+          <a href="/student/courses.html" class="btn btn-secondary btn-sm">Browse Courses</a>
+          <a href="/student/history.html" class="btn btn-secondary btn-sm">Quiz History</a>
+        </div>
+      </header>
+
+      <main class="dashboard-content">
+        <section class="stats-grid">
+          <div class="stat-card">
+            <p class="stat-label">Final Score</p>
+            <p id="result-score" class="stat-value">—</p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-label">Correct Answers</p>
+            <p id="result-correct" class="stat-value">—</p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-label">Mastery Change (BKT)</p>
+            <p id="result-mastery-summary" class="stat-value" style="font-size: var(--text-xl);">—</p>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Mastery Progression Across Quiz</h2>
+            <span id="result-next-diff" class="badge badge-info">Next: —</span>
+          </div>
+          <p id="result-recommendation" class="status-note" style="margin-top: 0; margin-bottom: var(--space-4);"></p>
+          <div class="chart-container">
+            <canvas id="mastery-progression-chart"></canvas>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Question Breakdown</h2>
+          </div>
+          <div id="results-breakdown" class="status-list">
+            <p class="status-note">Loading breakdown...</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/js/quiz.js"></script>
+</body>
+</html>
+

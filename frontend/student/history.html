@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz History — Adaptive Learning System</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <script src="/assets/vendor/lucide.min.js" defer></script>
+</head>
+<body data-page="history">
+  <div class="dashboard-shell">
+    <aside class="sidebar">
+      <a href="/" class="sidebar-brand">
+        <i data-lucide="graduation-cap" width="20" height="20"></i>
+        <span>ALS Student</span>
+      </a>
+      <ul class="sidebar-nav">
+        <li><a href="/student/dashboard.html" class="sidebar-link">Dashboard</a></li>
+        <li><a href="/student/courses.html" class="sidebar-link">Courses</a></li>
+        <li><a href="/student/history.html" class="sidebar-link active">Quiz History</a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
+      </div>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div>
+          <h1 class="topbar-title">Quiz History</h1>
+          <p id="user-meta" class="topbar-subtitle">Your completed and in-progress practice sessions.</p>
+        </div>
+        <a href="/student/courses.html" class="btn btn-primary btn-sm">Start New Quiz</a>
+      </header>
+
+      <main class="dashboard-content">
+        <section class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Session</th>
+                  <th>Course</th>
+                  <th>Topic</th>
+                  <th>Score</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body">
+                <tr><td colspan="7">Loading history...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/js/student.js"></script>
+</body>
+</html>
+

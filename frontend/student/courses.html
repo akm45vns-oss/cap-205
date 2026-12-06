@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Courses — Student Portal</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <script src="/assets/vendor/lucide.min.js" defer></script>
+</head>
+<body data-page="courses">
+  <div class="dashboard-shell">
+    <aside class="sidebar">
+      <a href="/" class="sidebar-brand">
+        <i data-lucide="graduation-cap" width="20" height="20"></i>
+        <span>ALS Student</span>
+      </a>
+      <ul class="sidebar-nav">
+        <li><a href="/student/dashboard.html" class="sidebar-link">Dashboard</a></li>
+        <li><a href="/student/courses.html" class="sidebar-link active">Courses</a></li>
+        <li><a href="/student/history.html" class="sidebar-link">Quiz History</a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
+      </div>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div>
+          <h1 class="topbar-title">Available Courses</h1>
+          <p id="user-meta" class="topbar-subtitle">Enroll in a course to start practicing topics.</p>
+        </div>
+        <span class="badge badge-info">Student Portal</span>
+      </header>
+
+      <main class="dashboard-content">
+        <p id="page-feedback" class="status-note hidden"></p>
+        <div id="all-courses-grid" class="course-grid">
+          <p class="status-note">Loading courses...</p>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/js/student.js"></script>
+</body>
+</html>
+

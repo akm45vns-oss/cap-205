@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Students &amp; Results — Teacher Portal</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <script src="/assets/vendor/lucide.min.js" defer></script>
+</head>
+<body data-page="students">
+  <div class="dashboard-shell">
+    <aside class="sidebar">
+      <a href="/" class="sidebar-brand">
+        <i data-lucide="graduation-cap" width="20" height="20"></i>
+        <span>ALS Teacher</span>
+      </a>
+      <ul class="sidebar-nav">
+        <li><a href="/teacher/dashboard.html" class="sidebar-link">Dashboard</a></li>
+        <li><a href="/teacher/courses.html" class="sidebar-link">My Courses</a></li>
+        <li><a href="/teacher/questions.html" class="sidebar-link">Question Bank</a></li>
+        <li><a href="/teacher/students.html" class="sidebar-link active">Students &amp; Results</a></li>
+        <li><a href="/teacher/risk-alerts.html" class="sidebar-link">Risk &amp; Support</a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
+      </div>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div>
+          <h1 class="topbar-title">Enrolled Students &amp; Quiz Results</h1>
+          <p id="user-meta" class="topbar-subtitle">Genuine enrollment and quiz attempt records.</p>
+        </div>
+        <span class="badge badge-info">Teacher Portal</span>
+      </header>
+
+      <main class="dashboard-content">
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Enrolled Students</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student Name</th>
+                  <th>Email</th>
+                  <th>Course</th>
+                  <th>Enrolled At</th>
+                </tr>
+              </thead>
+              <tbody id="enrollments-table-body">
+                <tr><td colspan="4">Loading enrollments...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Student Quiz Results</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Course</th>
+                  <th>Topic</th>
+                  <th>Score</th>
+                  <th>Status</th>
+                  <th>Started</th>
+                </tr>
+              </thead>
+              <tbody id="student-results-table-body">
+                <tr><td colspan="6">Loading quiz results...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/js/teacher.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Database & local data
+*.db
+*.db.bak*
+*.sqlite3
+postgres_data/
+
+# ML artifacts & raw datasets (large files)
+ml/data/raw/
+ml/data/oulad/*.csv
+ml/data/oulad/*.zip
+ml/data/*.csv
+ml/data/*.zip
+ml/artifacts/*.joblib
+ml/artifacts/*.pkl
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
+

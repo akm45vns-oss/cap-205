@@ -1,0 +1,97 @@
+{
+  "dataset": "Open University Learning Analytics Dataset (OULAD)",
+  "prediction_cutoff_days": 60,
+  "random_seed": 42,
+  "target_definition": "1 = Fail or Withdrawn (at risk); 0 = Pass or Distinction (not at risk)",
+  "dataset_summary": {
+    "raw_student_info_rows": 32593,
+    "excluded_withdrew_by_cutoff": 6232,
+    "final_usable_rows": 26353,
+    "unique_students": 23983,
+    "missing_values_in_features": {
+      "total_vle_clicks_60d": 0,
+      "active_vle_days_60d": 0,
+      "avg_daily_clicks_60d": 0,
+      "days_since_last_activity_60d": 555,
+      "assessments_submitted_60d": 0,
+      "avg_assessment_score_60d": 2352,
+      "assessments_missed_due_60d": 0
+    },
+    "class_distribution": {
+      "not_at_risk_0": 15382,
+      "at_risk_1": 10971
+    }
+  },
+  "train_samples": 21064,
+  "test_samples": 5289,
+  "train_class_distribution": {
+    "not_at_risk_0": 12304,
+    "at_risk_1": 8760
+  },
+  "test_class_distribution": {
+    "not_at_risk_0": 3078,
+    "at_risk_1": 2211
+  },
+  "selected_features": [
+    "total_vle_clicks_60d",
+    "active_vle_days_60d",
+    "avg_daily_clicks_60d",
+    "days_since_last_activity_60d",
+    "assessments_submitted_60d",
+    "avg_assessment_score_60d",
+    "assessments_missed_due_60d"
+  ],
+  "feature_descriptions": {
+    "total_vle_clicks_60d": "Total VLE interaction clicks recorded on or before Day 60.",
+    "active_vle_days_60d": "Number of distinct days with VLE activity up to Day 60.",
+    "avg_daily_clicks_60d": "Mean VLE clicks per active learning day up to Day 60 (0 if no active days).",
+    "days_since_last_activity_60d": "Days elapsed between most recent VLE activity (<= Day 60) and Day 60 (NaN if none).",
+    "assessments_submitted_60d": "Number of assessments submitted on or before Day 60.",
+    "avg_assessment_score_60d": "Mean score (0-100) across assessments submitted by Day 60 (NaN if none submitted).",
+    "assessments_missed_due_60d": "Number of module assessments due on or before Day 60 not submitted by Day 60."
+  },
+  "cv_roc_auc": {
+    "logistic_regression": 0.7966,
+    "random_forest": 0.8128
+  },
+  "test_metrics": {
+    "logistic_regression": {
+      "accuracy": 0.7158,
+      "precision": 0.7305,
+      "recall": 0.5075,
+      "f1_score": 0.5989,
+      "roc_auc": 0.7763,
+      "confusion_matrix": [
+        [
+          2664,
+          414
+        ],
+        [
+          1089,
+          1122
+        ]
+      ]
+    },
+    "random_forest": {
+      "accuracy": 0.7387,
+      "precision": 0.7354,
+      "recall": 0.5857,
+      "f1_score": 0.6521,
+      "roc_auc": 0.7956,
+      "confusion_matrix": [
+        [
+          2612,
+          466
+        ],
+        [
+          916,
+          1295
+        ]
+      ]
+    }
+  },
+  "selected_model": "Random Forest",
+  "selection_criterion": "Highest 5-fold student-grouped CV ROC-AUC on training set",
+  "training_duration_seconds": 11.78,
+  "artifact_path": "ml/artifacts/oulad_risk_model.joblib"
+}

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Courses — Teacher Portal</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <script src="/assets/vendor/lucide.min.js" defer></script>
+</head>
+<body data-page="courses">
+  <div class="dashboard-shell">
+    <aside class="sidebar">
+      <a href="/" class="sidebar-brand">
+        <i data-lucide="graduation-cap" width="20" height="20"></i>
+        <span>ALS Teacher</span>
+      </a>
+      <ul class="sidebar-nav">
+        <li><a href="/teacher/dashboard.html" class="sidebar-link">Dashboard</a></li>
+        <li><a href="/teacher/courses.html" class="sidebar-link active">My Courses</a></li>
+        <li><a href="/teacher/questions.html" class="sidebar-link">Question Bank</a></li>
+        <li><a href="/teacher/students.html" class="sidebar-link">Students &amp; Results</a></li>
+        <li><a href="/teacher/risk-alerts.html" class="sidebar-link">Risk &amp; Support</a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
+      </div>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div>
+          <h1 class="topbar-title">Course Management</h1>
+          <p id="user-meta" class="topbar-subtitle">Create and manage your courses and topics.</p>
+        </div>
+        <span class="badge badge-info">Teacher Portal</span>
+      </header>
+
+      <main class="dashboard-content">
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Create New Course</h2>
+          </div>
+          <p id="course-feedback" class="status-note hidden"></p>
+          <form id="create-course-form" class="form-grid">
+            <div class="form-group-inline">
+              <label for="course-title-input" class="form-label-sm">Course Title</label>
+              <input id="course-title-input" type="text" class="form-control" placeholder="e.g. Data Structures" required minlength="2" />
+            </div>
+            <div class="form-group-inline">
+              <label for="course-desc-input" class="form-label-sm">Description</label>
+              <textarea id="course-desc-input" rows="2" class="form-control" placeholder="Brief course overview..."></textarea>
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary btn-sm">Create Course</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Your Courses</h2>
+          </div>
+          <div id="teacher-courses-grid" class="course-grid">
+            <p class="status-note">Loading courses...</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/js/teacher.js"></script>
+</body>
+</html>
+

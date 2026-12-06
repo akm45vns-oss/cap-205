@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Question Bank — Teacher Portal</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <script src="/assets/vendor/lucide.min.js" defer></script>
+</head>
+<body data-page="questions">
+  <div class="dashboard-shell">
+    <aside class="sidebar">
+      <a href="/" class="sidebar-brand">
+        <i data-lucide="graduation-cap" width="20" height="20"></i>
+        <span>ALS Teacher</span>
+      </a>
+      <ul class="sidebar-nav">
+        <li><a href="/teacher/dashboard.html" class="sidebar-link">Dashboard</a></li>
+        <li><a href="/teacher/courses.html" class="sidebar-link">My Courses</a></li>
+        <li><a href="/teacher/questions.html" class="sidebar-link active">Question Bank</a></li>
+        <li><a href="/teacher/students.html" class="sidebar-link">Students &amp; Results</a></li>
+        <li><a href="/teacher/risk-alerts.html" class="sidebar-link">Risk &amp; Support</a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
+      </div>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div>
+          <h1 class="topbar-title">Question Bank</h1>
+          <p id="user-meta" class="topbar-subtitle">Add, edit, or safely remove MCQs for your topics.</p>
+        </div>
+        <span class="badge badge-info">Teacher Portal</span>
+      </header>
+
+      <main class="dashboard-content">
+        <section class="card">
+          <div class="card-header">
+            <h2 id="question-form-title" class="card-title">Add New MCQ</h2>
+            <button id="cancel-edit-btn" type="button" class="btn btn-secondary btn-sm hidden">Cancel Edit</button>
+          </div>
+          <p id="question-feedback" class="status-note hidden"></p>
+
+          <form id="question-form" class="form-grid">
+            <input id="editing-question-id" type="hidden" value="" />
+            <div class="form-row-2">
+              <div class="form-group-inline">
+                <label for="q-topic-select" class="form-label-sm">Topic</label>
+                <select id="q-topic-select" class="form-control" required></select>
+              </div>
+              <div class="form-group-inline">
+                <label for="q-difficulty-select" class="form-label-sm">Difficulty</label>
+                <select id="q-difficulty-select" class="form-control" required>
+                  <option value="easy">Easy</option>
+                  <option value="medium">Medium</option>
+                  <option value="hard">Hard</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group-inline">
+              <label for="q-text-input" class="form-label-sm">Question Text</label>
+              <textarea id="q-text-input" rows="2" class="form-control" required minlength="5"></textarea>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group-inline">
+                <label class="form-label-sm"><input type="radio" name="correct_opt" value="0" checked /> Option 1 (Correct?)</label>
+                <input id="opt-0" type="text" class="form-control" required />
+              </div>
+              <div class="form-group-inline">
+                <label class="form-label-sm"><input type="radio" name="correct_opt" value="1" /> Option 2 (Correct?)</label>
+                <input id="opt-1" type="text" class="form-control" required />
+              </div>
+              <div class="form-group-inline">
+                <label class="form-label-sm"><input type="radio" name="correct_opt" value="2" /> Option 3 (Correct?)</label>
+                <input id="opt-2" type="text" class="form-control" required />
+              </div>
+              <div class="form-group-inline">
+                <label class="form-label-sm"><input type="radio" name="correct_opt" value="3" /> Option 4 (Correct?)</label>
+                <input id="opt-3" type="text" class="form-control" required />
+              </div>
+            </div>
+
+            <div class="form-group-inline">
+              <label for="q-explanation-input" class="form-label-sm">Answer Explanation</label>
+              <textarea id="q-explanation-input" rows="2" class="form-control" required minlength="3"></textarea>
+            </div>
+
+            <div>
+              <button id="question-submit-btn" type="submit" class="btn btn-primary btn-sm">Add Question</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Existing Questions</h2>
+            <select id="filter-topic-select" class="form-control" style="max-width: 280px;">
+              <option value="">All Topics</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Topic</th>
+                  <th>Difficulty</th>
+                  <th>Question</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="questions-table-body">
+                <tr><td colspan="4">Loading questions...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/js/teacher.js"></script>
+</body>
+</html>
+
