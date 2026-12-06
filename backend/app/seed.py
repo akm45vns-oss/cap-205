@@ -20,7 +20,7 @@ from app.seed_data import SAMPLE_COURSES
 from app.utils.security import hash_password
 
 
-def seed_demo_users() -> dict[str, User]:
+def seed_demo_users() -> dict[str, int]:
     """Create demonstration student, teacher, and admin accounts idempotently."""
     settings = get_settings()
     init_db()
@@ -46,13 +46,13 @@ def seed_demo_users() -> dict[str, User]:
         },
     ]
 
-    users_by_email: dict[str, User] = {}
+    user_ids_by_email: dict[str, int] = {}
     with SessionLocal() as db:
         for account in demo_accounts:
             existing = db.scalar(select(User).where(User.email == account["email"]))
             if existing:
                 print(f"[SKIP] {account['email']} ({existing.role}) already exists.")
-                users_by_email[account["email"]] = existing
+                user_ids_by_email[account["email"]] = existing.id
                 continue
 
             user = User(
@@ -66,9 +66,9 @@ def seed_demo_users() -> dict[str, User]:
             db.commit()
             db.refresh(user)
             print(f"[CREATED] {account['email']} ({account['role']})")
-            users_by_email[account["email"]] = user
+            user_ids_by_email[account["email"]] = user.id
 
-    return users_by_email
+    return user_ids_by_email
 
 
 def seed_sample_courses_and_questions(teacher_id: int, student_id: int) -> None:
@@ -164,7 +164,8 @@ def seed_sample_courses_and_questions(teacher_id: int, student_id: int) -> None:
 
 
 if __name__ == "__main__":
-    users = seed_demo_users()
-    teacher = users["teacher@als.test"]
-    student = users["student@als.test"]
-    seed_sample_courses_and_questions(teacher_id=teacher.id, student_id=student.id)
+    user_ids = seed_demo_users()
+    seed_sample_courses_and_questions(
+        teacher_id=user_ids["teacher@als.test"],
+        student_id=user_ids["student@als.test"],
+    )
