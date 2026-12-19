@@ -25,7 +25,7 @@ def q(text: str, difficulty: str, options: list[str], correct_index: int, explan
 SAMPLE_COURSES = [
     {
         "title": "Python Programming",
-        "description": "Core Python syntax, data types, control flow, and modular functions for BCA learners.",
+        "description": "Core Python syntax, data types, control flow, and modular functions for learners.",
         "topics": [
             {
                 "title": "Variables and Data Types",

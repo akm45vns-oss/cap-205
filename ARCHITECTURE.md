@@ -2,7 +2,7 @@
 
 ## 1. Architectural Overview
 
-The Adaptive Learning System uses a **monolithic, same-origin web architecture** built for clarity, offline academic demonstration, and easy explanation during BCA viva. A single **FastAPI** server serves both the REST API (`/api/*`) and the static **HTML5 / CSS3 / Vanilla JavaScript** frontend, with locally bundled `Chart.js` and `Lucide Icons`.
+The Adaptive Learning System uses a **monolithic, same-origin web architecture** built for clarity, offline execution, and maintainability. A single **FastAPI** server serves both the REST API (`/api/*`) and the static **HTML5 / CSS3 / Vanilla JavaScript** frontend, with locally bundled `Chart.js` and `Lucide Icons`.
 
 ```mermaid
 flowchart LR
@@ -14,11 +14,11 @@ flowchart LR
     FastAPI -->|"Read-Only Plots & Saved Eval Metrics"| MLRes["ml/results/ (/ml-results/*)"]
 ```
 
-## 2. Synopsis Deviations & Practical Decisions
+## 2. Design & Architecture Decisions
 
-| Area | Original Synopsis Plan | Implemented Prototype | Reason |
+| Area | Earlier Design Plan | Implemented Approach | Reason |
 | :--- | :--- | :--- | :--- |
-| **Frontend** | React SPA | HTML5, CSS3, Vanilla JS | Zero build step, simpler viva walkthrough, 100% offline local asset loading. |
+| **Frontend** | React SPA | HTML5, CSS3, Vanilla JS | Zero build step, simpler codebase, 100% offline local asset loading. |
 | **Database** | PostgreSQL | SQLite (`adaptive_learning.db`) | PostgreSQL and Docker were not installed locally; SQLite runs out-of-the-box with Python while preserving SQLAlchemy ORM portability. |
 | **Deployment** | Docker Compose | Local Windows launchers (`setup.bat`, `start.bat`) | `Dockerfile` and `docker-compose.yml` remain reference templates; local demonstration runs directly via `.venv` and Uvicorn. |
 | **At-Risk ML** | Live student risk model | Separated: OULAD Random Forest Demo + Rule-Based Live Support | OULAD relies on Day-60 VLE clickstreams and module deadlines not present in the quiz prototype. |

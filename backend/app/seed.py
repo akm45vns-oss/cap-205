@@ -105,7 +105,7 @@ def seed_sample_courses_and_questions(teacher_id: int, student_id: int) -> None:
                 )
             )
             if not existing_enr:
-                db.add(Enrollment(student_id=student_id, course_id=course.id))
+                db.add(Enrollment(student_id=student_id, course_id=course.id, status="approved"))
                 db.commit()
                 created_enrollments += 1
 

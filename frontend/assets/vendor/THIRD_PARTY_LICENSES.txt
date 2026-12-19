@@ -2,7 +2,7 @@ THIRD-PARTY FRONTEND ASSETS
 ===========================
 
 The files in this directory are locally bundled so the Adaptive Learning System
-prototype operates cleanly without internet access during academic demonstrations.
+operates cleanly without internet access during offline use.
 
 1. Chart.js (chart.umd.min.js)
    - Version: 4.4.6

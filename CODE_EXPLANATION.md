@@ -1,6 +1,6 @@
 # Code Explanation (Phases 1–7) — Adaptive Learning System
 
-This document explains the implemented codebase in clear, concise technical English for undergraduate BCA project presentation and viva preparation.
+This document explains the implemented codebase in clear, concise technical English.
 
 ## 1. Configuration, Server & Database (`backend/app/`)
 - **`config.py`:** Uses Pydantic `BaseSettings` to load settings from `.env` if present, defaulting to local SQLite (`adaptive_learning.db`) in the project root so no external database installation is needed.

@@ -187,8 +187,8 @@ def test_teacher_risk_endpoints_rbac_and_live_support_indicators(
         db.refresh(t)
         db.add_all(
             [
-                Enrollment(student_id=s_new.id, course_id=c.id),
-                Enrollment(student_id=s_weak.id, course_id=c.id),
+                Enrollment(student_id=s_new.id, course_id=c.id, status="approved"),
+                Enrollment(student_id=s_weak.id, course_id=c.id, status="approved"),
                 StudentMastery(
                     student_id=s_new.id,
                     topic_id=t.id,

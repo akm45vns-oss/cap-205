@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 
 echo ========================================================================
-echo   Adaptive Learning System (CAP205) - Local Launcher
+echo   Adaptive Learning System - Local Launcher
 echo ========================================================================
 echo.
 

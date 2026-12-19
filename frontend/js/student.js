@@ -10,7 +10,10 @@ import {
   fetchStudentCourses,
   fetchStudentHistory,
   fetchStudentProgress,
+  fetchStudentQuestionSets,
+  joinClassroomByCode,
   logoutUser,
+  startQuestionSet,
   startQuizSession,
 } from "./api.js";
 
@@ -46,30 +49,47 @@ function createCourseCard(course, onEnrollSuccess) {
   const actions = document.createElement("div");
   actions.className = "card-actions";
 
-  if (course.is_enrolled) {
+  if (course.enrollment_status === "approved" || course.is_enrolled) {
     const badge = document.createElement("span");
     badge.className = "badge badge-success";
-    badge.textContent = "Enrolled";
+    badge.textContent = "Approved";
 
     const openLink = document.createElement("a");
     openLink.href = `/student/course.html?id=${course.id}`;
     openLink.className = "btn btn-primary btn-sm";
-    openLink.textContent = "Open Course";
+    openLink.textContent = "Open Classroom";
     actions.append(badge, openLink);
+  } else if (course.enrollment_status === "pending") {
+    const badge = document.createElement("span");
+    badge.className = "badge badge-warning";
+    badge.textContent = "Pending Approval";
+    actions.appendChild(badge);
   } else {
+    if (course.enrollment_status === "rejected") {
+      const badge = document.createElement("span");
+      badge.className = "badge badge-error";
+      badge.textContent = "Rejected";
+      actions.appendChild(badge);
+    }
     const enrollBtn = document.createElement("button");
     enrollBtn.type = "button";
     enrollBtn.className = "btn btn-primary btn-sm";
-    enrollBtn.textContent = "Enroll Now";
+    enrollBtn.textContent =
+      course.enrollment_status === "rejected" ? "Request Again" : "Request Enrollment";
     enrollBtn.addEventListener("click", async () => {
       enrollBtn.disabled = true;
-      enrollBtn.textContent = "Enrolling...";
+      enrollBtn.textContent = "Sending...";
       try {
         await enrollInCourse(course.id);
+        const fb = document.getElementById("page-feedback");
+        if (fb) {
+          fb.textContent = "Enrollment request sent. Waiting for teacher approval.";
+          fb.classList.remove("hidden");
+        }
         await onEnrollSuccess();
       } catch (err) {
         enrollBtn.disabled = false;
-        enrollBtn.textContent = "Enroll Now";
+        enrollBtn.textContent = "Request Enrollment";
         const fb = document.getElementById("page-feedback");
         if (fb) {
           fb.textContent = err.message;
@@ -254,19 +274,61 @@ async function renderDashboard() {
 }
 
 async function renderAllCourses() {
-  const courses = await fetchStudentCourses();
+  let currentQuery = "";
   const grid = document.getElementById("all-courses-grid");
-  grid.textContent = "";
-  if (courses.length === 0) {
-    const p = document.createElement("p");
-    p.className = "status-note";
-    p.textContent = "No courses are available yet.";
-    grid.appendChild(p);
-    return;
+  const fb = document.getElementById("page-feedback");
+
+  const loadList = async () => {
+    const courses = await fetchStudentCourses(currentQuery);
+    grid.textContent = "";
+    if (courses.length === 0) {
+      const p = document.createElement("p");
+      p.className = "status-note";
+      p.textContent = currentQuery
+        ? "No classrooms match your search."
+        : "No classrooms are available yet.";
+      grid.appendChild(p);
+      return;
+    }
+    courses.forEach((course) => {
+      grid.appendChild(createCourseCard(course, loadList));
+    });
+  };
+
+  await loadList();
+
+  const joinForm = document.getElementById("join-code-form");
+  if (joinForm) {
+    joinForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("join-code-input");
+      const code = input.value.trim();
+      if (!code) return;
+      try {
+        await joinClassroomByCode(code);
+        input.value = "";
+        if (fb) {
+          fb.textContent = `Join request sent for code ${code.toUpperCase()}. Waiting for teacher approval.`;
+          fb.classList.remove("hidden");
+        }
+        await loadList();
+      } catch (err) {
+        if (fb) {
+          fb.textContent = err.message;
+          fb.classList.remove("hidden");
+        }
+      }
+    };
   }
-  courses.forEach((course) => {
-    grid.appendChild(createCourseCard(course, renderAllCourses));
-  });
+
+  const searchForm = document.getElementById("search-courses-form");
+  if (searchForm) {
+    searchForm.onsubmit = async (e) => {
+      e.preventDefault();
+      currentQuery = document.getElementById("search-courses-input").value.trim();
+      await loadList();
+    };
+  }
 }
 
 async function renderCourseDetail() {
@@ -275,21 +337,153 @@ async function renderCourseDetail() {
     window.location.href = "/student/courses.html";
     return;
   }
-  const [detail, progress] = await Promise.all([
-    fetchStudentCourseDetail(courseId),
-    fetchStudentProgress(),
-  ]);
-  const progressByTopic = new Map(
-    (progress.all_topics || []).map((t) => [t.topic_id, t])
-  );
+  const detail = await fetchStudentCourseDetail(courseId);
 
   document.getElementById("course-title").textContent = detail.title;
   document.getElementById("course-subtitle").textContent =
     detail.description || `Instructor: ${detail.teacher_name}`;
 
+  const codeBadge = document.getElementById("course-code-badge");
+  if (codeBadge && detail.class_code) {
+    codeBadge.textContent = `Code: ${detail.class_code}`;
+    codeBadge.classList.remove("hidden");
+  }
+
+  const lockCard = document.getElementById("approval-lock-card");
+  const setsSection = document.getElementById("question-sets-section");
+  const topicsSection = document.getElementById("topics-section");
+
+  if (detail.enrollment_status !== "approved") {
+    if (lockCard) lockCard.classList.remove("hidden");
+    if (setsSection) setsSection.classList.add("hidden");
+    if (topicsSection) topicsSection.classList.add("hidden");
+
+    const lockBadge = document.getElementById("lock-status-badge");
+    const lockMsg = document.getElementById("approval-lock-msg");
+    const lockBtn = document.getElementById("lock-request-btn");
+    if (detail.enrollment_status === "pending") {
+      lockBadge.textContent = "Pending Approval";
+      lockBadge.className = "badge badge-warning";
+      lockMsg.textContent =
+        "Your enrollment request is awaiting teacher approval. Classroom topics and graded question sets will unlock once approved.";
+      lockBtn.classList.add("hidden");
+    } else if (detail.enrollment_status === "rejected") {
+      lockBadge.textContent = "Rejected";
+      lockBadge.className = "badge badge-error";
+      lockMsg.textContent =
+        "Your previous enrollment request was rejected. You may submit a new request if needed.";
+      lockBtn.textContent = "Request Enrollment Again";
+      lockBtn.classList.remove("hidden");
+    } else {
+      lockBadge.textContent = "Not Enrolled";
+      lockBadge.className = "badge badge-info";
+      lockMsg.textContent =
+        "Request enrollment in this classroom to access its topics and question sets after teacher approval.";
+      lockBtn.classList.remove("hidden");
+    }
+    lockBtn.onclick = async () => {
+      lockBtn.disabled = true;
+      try {
+        await enrollInCourse(detail.id);
+        await renderCourseDetail();
+      } catch (err) {
+        lockBtn.disabled = false;
+        const fb = document.getElementById("page-feedback");
+        if (fb) {
+          fb.textContent = err.message;
+          fb.classList.remove("hidden");
+        }
+      }
+    };
+    return;
+  }
+
+  if (lockCard) lockCard.classList.add("hidden");
+  if (setsSection) setsSection.classList.remove("hidden");
+  if (topicsSection) topicsSection.classList.remove("hidden");
+
+  const [progress, questionSets] = await Promise.all([
+    fetchStudentProgress(),
+    fetchStudentQuestionSets(courseId),
+  ]);
+  const progressByTopic = new Map(
+    (progress.all_topics || []).map((t) => [t.topic_id, t])
+  );
+
+  // Render Published Question Sets
+  const setsGrid = document.getElementById("question-sets-grid");
+  if (setsGrid) {
+    setsGrid.textContent = "";
+    if (questionSets.length === 0) {
+      const p = document.createElement("p");
+      p.className = "status-note";
+      p.textContent = "No graded question sets have been published for this classroom yet.";
+      setsGrid.appendChild(p);
+    } else {
+      questionSets.forEach((qs) => {
+        const card = document.createElement("article");
+        card.className = "card course-card";
+
+        const top = document.createElement("div");
+        const t = document.createElement("h3");
+        t.className = "feature-title";
+        t.textContent = qs.title;
+
+        const meta = document.createElement("p");
+        meta.className = "topbar-subtitle";
+        meta.style.marginBottom = "0.5rem";
+        const bestText =
+          qs.best_marks !== null
+            ? ` • Best: ${qs.best_marks}/${qs.total_marks} (${qs.best_percentage}%)`
+            : "";
+        meta.textContent = `${qs.question_count} questions • ${qs.total_marks} marks${bestText}`;
+
+        const desc = document.createElement("p");
+        desc.className = "feature-text";
+        desc.textContent = qs.description || "Published classroom assessment.";
+        top.append(t, meta, desc);
+
+        const actions = document.createElement("div");
+        actions.className = "card-actions";
+        const attemptBtn = document.createElement("button");
+        attemptBtn.type = "button";
+        attemptBtn.className = "btn btn-primary btn-sm";
+        attemptBtn.textContent = qs.attempts_count > 0 ? "Attempt Again" : "Attempt Question Set";
+        attemptBtn.onclick = async () => {
+          attemptBtn.disabled = true;
+          attemptBtn.textContent = "Opening...";
+          try {
+            const started = await startQuestionSet(qs.id);
+            window.location.href = `/student/assessment.html?submission_id=${started.submission_id}`;
+          } catch (err) {
+            attemptBtn.disabled = false;
+            attemptBtn.textContent = "Attempt Question Set";
+            const fb = document.getElementById("page-feedback");
+            if (fb) {
+              fb.textContent = err.message;
+              fb.classList.remove("hidden");
+            }
+          }
+        };
+        actions.appendChild(attemptBtn);
+
+        if (qs.latest_submission_id) {
+          const viewLink = document.createElement("a");
+          viewLink.href = `/student/assessment.html?submission_id=${qs.latest_submission_id}`;
+          viewLink.className = "btn btn-secondary btn-sm";
+          viewLink.textContent = qs.latest_status === "submitted" ? "Latest Result" : "Resume";
+          actions.appendChild(viewLink);
+        }
+
+        card.append(top, actions);
+        setsGrid.appendChild(card);
+      });
+    }
+  }
+
   const badge = document.getElementById("enroll-status-badge");
-  badge.textContent = detail.is_enrolled ? "Enrolled" : "Not Enrolled";
-  badge.className = detail.is_enrolled ? "badge badge-success" : "badge badge-warning";
+  badge.textContent = "Approved";
+  badge.className = "badge badge-success";
 
   const grid = document.getElementById("topics-grid");
   grid.textContent = "";

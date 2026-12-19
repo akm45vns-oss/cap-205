@@ -181,20 +181,41 @@ def test_enrollment_quiz_engine_and_security(client, test_db_session_factory):
         correct_option_by_q[q_id] = next(o["id"] for o in q_resp["options"] if o["is_correct"])
         wrong_option_by_q[q_id] = next(o["id"] for o in q_resp["options"] if not o["is_correct"])
 
-    # Student 1 enrolls; duplicate enrollment prevented
+    # Student 1 requests enrollment; duplicate request prevented; locked until teacher approves
     csrf_s1 = _login(client, "stu1@als.test", "Pass123")
     enr1 = client.post(
         f"/api/student/courses/{course_id}/enroll",
         headers={"X-CSRF-Token": csrf_s1},
     )
     assert enr1.status_code == 201
+    assert enr1.json()["status"] == "pending"
+    enrollment_id = enr1.json()["id"]
     enr_dup = client.post(
         f"/api/student/courses/{course_id}/enroll",
         headers={"X-CSRF-Token": csrf_s1},
     )
     assert enr_dup.status_code == 409
 
-    # Start quiz
+    # Pending student cannot start quiz before teacher approval
+    blocked = client.post(
+        "/api/quizzes/start",
+        json={"topic_id": topic_id},
+        headers={"X-CSRF-Token": csrf_s1},
+    )
+    assert blocked.status_code == 403
+
+    # Teacher approves Student 1's enrollment
+    csrf_t_approve = _login(client, "teach@als.test", "Pass123")
+    approve = client.patch(
+        f"/api/teacher/enrollments/{enrollment_id}",
+        json={"status": "approved"},
+        headers={"X-CSRF-Token": csrf_t_approve},
+    )
+    assert approve.status_code == 200
+    assert approve.json()["status"] == "approved"
+
+    # Re-login as Student 1 and start quiz
+    csrf_s1 = _login(client, "stu1@als.test", "Pass123")
     start_resp = client.post(
         "/api/quizzes/start",
         json={"topic_id": topic_id},

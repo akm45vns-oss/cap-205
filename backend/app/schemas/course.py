@@ -1,43 +1,51 @@
 """
-Pydantic schemas for courses, topics, and student enrollments.
+Pydantic schemas for courses (classrooms), topics, and student enrollment requests.
 """
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+EnrollmentStatus = Literal["pending", "approved", "rejected"]
+EnrollmentStateOrNone = Literal["none", "pending", "approved", "rejected"]
+
 
 class CourseCreate(BaseModel):
-    """Payload for creating a new course."""
+    """Payload for creating a new classroom / course."""
 
     title: str = Field(..., min_length=2, max_length=150)
     description: str | None = Field(default=None, max_length=2000)
 
 
 class CourseUpdate(BaseModel):
-    """Payload for editing an existing course."""
+    """Payload for editing an existing classroom / course."""
 
     title: str = Field(..., min_length=2, max_length=150)
     description: str | None = Field(default=None, max_length=2000)
 
 
 class CourseOut(BaseModel):
-    """Course summary returned to students and teachers."""
+    """Classroom / course summary returned to students and teachers."""
 
     id: int
     title: str
     description: str | None
+    class_code: str
     teacher_id: int
     teacher_name: str
     created_at: datetime
     topic_count: int = 0
     is_enrolled: bool = False
+    enrollment_status: EnrollmentStateOrNone = "none"
+    approved_count: int = 0
+    pending_count: int = 0
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class TopicCreate(BaseModel):
-    """Payload for creating a topic under a course."""
+    """Payload for creating a topic under a classroom."""
 
     title: str = Field(..., min_length=2, max_length=150)
     description: str | None = Field(default=None, max_length=2000)
@@ -63,25 +71,56 @@ class TopicOut(BaseModel):
 
 
 class CourseDetailOut(BaseModel):
-    """Course details with its list of topics."""
+    """Classroom details with its list of topics (topics gated by approval for students)."""
 
     id: int
     title: str
     description: str | None
+    class_code: str
     teacher_id: int
     teacher_name: str
     created_at: datetime
     is_enrolled: bool = False
+    enrollment_status: EnrollmentStateOrNone = "none"
+    approved_count: int = 0
+    pending_count: int = 0
     topics: list[TopicOut] = []
 
 
 class EnrollmentOut(BaseModel):
-    """Student enrollment confirmation."""
+    """Student enrollment request / approval confirmation."""
 
     id: int
     student_id: int
     course_id: int
+    status: EnrollmentStatus
     enrolled_at: datetime
+    reviewed_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
+
+class EnrollmentDetailOut(BaseModel):
+    """Enrollment request record with student and classroom metadata for teachers."""
+
+    id: int
+    student_id: int
+    student_name: str
+    student_email: str
+    course_id: int
+    course_title: str
+    status: EnrollmentStatus
+    enrolled_at: datetime
+    reviewed_at: datetime | None = None
+
+
+class EnrollmentReviewRequest(BaseModel):
+    """Teacher decision on a pending enrollment request."""
+
+    status: Literal["approved", "rejected"]
+
+
+class JoinByCodeRequest(BaseModel):
+    """Student request to join a classroom using its unique class code."""
+
+    class_code: str = Field(..., min_length=4, max_length=16)

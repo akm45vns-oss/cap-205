@@ -29,7 +29,10 @@ def build_student_recommendations(db: Session, student_id: int) -> List[dict]:
     """
     enrolled_course_ids = list(
         db.scalars(
-            select(Enrollment.course_id).where(Enrollment.student_id == student_id)
+            select(Enrollment.course_id).where(
+                Enrollment.student_id == student_id,
+                Enrollment.status == "approved",
+            )
         ).all()
     )
     if not enrolled_course_ids:

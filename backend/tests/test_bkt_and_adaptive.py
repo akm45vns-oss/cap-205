@@ -116,8 +116,8 @@ def test_dynamic_adaptive_selection_fallback_and_persistence(client, test_db_ses
 
         db.add_all(
             [
-                Enrollment(student_id=s1.id, course_id=course.id),
-                Enrollment(student_id=s2.id, course_id=course.id),
+                Enrollment(student_id=s1.id, course_id=course.id, status="approved"),
+                Enrollment(student_id=s2.id, course_id=course.id, status="approved"),
             ]
         )
         db.commit()
@@ -224,7 +224,7 @@ def test_teacher_analytics_ownership_isolation(client, test_db_session_factory):
         db.add(top1)
         db.commit()
         db.refresh(top1)
-        db.add(Enrollment(student_id=s1.id, course_id=c1.id))
+        db.add(Enrollment(student_id=s1.id, course_id=c1.id, status="approved"))
         db.add(
             StudentMastery(
                 student_id=s1.id,

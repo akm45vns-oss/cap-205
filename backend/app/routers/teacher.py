@@ -80,12 +80,26 @@ def _serialize_teacher_question(question: Question) -> QuestionTeacherOut:
     )
 
 
+def _enrollment_counts(db: Session, course_id: int) -> tuple[int, int]:
+    approved = db.scalar(
+        select(func.count(Enrollment.id)).where(
+            Enrollment.course_id == course_id, Enrollment.status == "approved"
+        )
+    ) or 0
+    pending = db.scalar(
+        select(func.count(Enrollment.id)).where(
+            Enrollment.course_id == course_id, Enrollment.status == "pending"
+        )
+    ) or 0
+    return approved, pending
+
+
 @router.get("/courses", response_model=List[CourseOut])
 def list_teacher_courses(
     teacher: User = Depends(require_role("teacher")),
     db: Session = Depends(get_db),
 ) -> List[CourseOut]:
-    """List all courses owned by the authenticated teacher."""
+    """List all classrooms/courses owned by the authenticated teacher."""
     courses = list(
         db.scalars(
             select(Course).where(Course.teacher_id == teacher.id).order_by(Course.id.desc())
@@ -96,15 +110,19 @@ def list_teacher_courses(
         topic_count = db.scalar(
             select(func.count(Topic.id)).where(Topic.course_id == course.id)
         ) or 0
+        approved_count, pending_count = _enrollment_counts(db, course.id)
         results.append(
             CourseOut(
                 id=course.id,
                 title=course.title,
                 description=course.description,
+                class_code=course.class_code,
                 teacher_id=course.teacher_id,
                 teacher_name=teacher.full_name,
                 created_at=course.created_at,
                 topic_count=topic_count,
+                approved_count=approved_count,
+                pending_count=pending_count,
             )
         )
     return results
@@ -117,10 +135,17 @@ def create_course(
     _csrf_ok: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> CourseOut:
-    """Create a new course owned by the authenticated teacher."""
+    """Create a new classroom/course owned by the authenticated teacher."""
+    from app.models.course import generate_class_code
+
+    code = generate_class_code()
+    while db.scalar(select(Course.id).where(Course.class_code == code)):
+        code = generate_class_code()
+
     course = Course(
         title=payload.title.strip(),
         description=payload.description.strip() if payload.description else None,
+        class_code=code,
         teacher_id=teacher.id,
     )
     db.add(course)
@@ -130,10 +155,13 @@ def create_course(
         id=course.id,
         title=course.title,
         description=course.description,
+        class_code=course.class_code,
         teacher_id=course.teacher_id,
         teacher_name=teacher.full_name,
         created_at=course.created_at,
         topic_count=0,
+        approved_count=0,
+        pending_count=0,
     )
 
 
@@ -143,7 +171,7 @@ def get_teacher_course_detail(
     teacher: User = Depends(require_role("teacher")),
     db: Session = Depends(get_db),
 ) -> CourseDetailOut:
-    """Get details and topics for a course owned by the teacher."""
+    """Get details and topics for a classroom owned by the teacher."""
     course = _get_owned_course(db, course_id, teacher.id)
     topics = list(
         db.scalars(select(Topic).where(Topic.course_id == course.id).order_by(Topic.id.asc())).all()
@@ -162,13 +190,17 @@ def get_teacher_course_detail(
                 question_count=q_count,
             )
         )
+    approved_count, pending_count = _enrollment_counts(db, course.id)
     return CourseDetailOut(
         id=course.id,
         title=course.title,
         description=course.description,
+        class_code=course.class_code,
         teacher_id=course.teacher_id,
         teacher_name=teacher.full_name,
         created_at=course.created_at,
+        approved_count=approved_count,
+        pending_count=pending_count,
         topics=topic_outs,
     )
 
@@ -181,7 +213,7 @@ def update_course(
     _csrf_ok: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> CourseOut:
-    """Edit course title or description."""
+    """Edit classroom title or description."""
     course = _get_owned_course(db, course_id, teacher.id)
     course.title = payload.title.strip()
     course.description = payload.description.strip() if payload.description else None
@@ -190,14 +222,18 @@ def update_course(
     topic_count = db.scalar(
         select(func.count(Topic.id)).where(Topic.course_id == course.id)
     ) or 0
+    approved_count, pending_count = _enrollment_counts(db, course.id)
     return CourseOut(
         id=course.id,
         title=course.title,
         description=course.description,
+        class_code=course.class_code,
         teacher_id=course.teacher_id,
         teacher_name=teacher.full_name,
         created_at=course.created_at,
         topic_count=topic_count,
+        approved_count=approved_count,
+        pending_count=pending_count,
     )
 
 
@@ -424,7 +460,7 @@ def get_teacher_students_and_results(
         db.scalars(
             select(Enrollment)
             .join(Course, Enrollment.course_id == Course.id)
-            .where(Course.teacher_id == teacher.id)
+            .where(Course.teacher_id == teacher.id, Enrollment.status == "approved")
             .options(selectinload(Enrollment.student), selectinload(Enrollment.course))
             .order_by(Enrollment.enrolled_at.desc())
         ).all()
@@ -523,7 +559,7 @@ def get_teacher_mastery_analytics(
     enrollments = list(
         db.scalars(
             select(Enrollment)
-            .where(Enrollment.course_id.in_(course_ids))
+            .where(Enrollment.course_id.in_(course_ids), Enrollment.status == "approved")
             .options(selectinload(Enrollment.student))
         ).all()
     )

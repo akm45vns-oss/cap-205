@@ -5,20 +5,31 @@
  */
 
 import {
+  addQuestionToSet,
   createQuestion,
+  createQuestionSet,
   createTeacherCourse,
   createTopic,
   deleteQuestion,
+  fetchClassroomAnalytics,
+  fetchClassroomEnrollments,
   fetchCurrentUser,
   fetchTeacherAnalytics,
   fetchTeacherCourseDetail,
   fetchTeacherCourses,
+  fetchTeacherQuestionSetDetail,
+  fetchTeacherQuestionSets,
   fetchTeacherQuestions,
   fetchTeacherRiskOverview,
   fetchTeacherStudents,
   logoutUser,
   predictOuladRisk,
+  publishQuestionSet,
+  regenerateClassCode,
+  removeQuestionSetItem,
+  reviewEnrollment,
   updateQuestion,
+  updateQuestionSetItem,
   updateTeacherCourse,
   updateTopic,
 } from "./api.js";
@@ -52,7 +63,8 @@ function createTeacherCourseCard(course) {
   const meta = document.createElement("p");
   meta.className = "topbar-subtitle";
   meta.style.marginBottom = "0.5rem";
-  meta.textContent = `${course.topic_count} topics`;
+  const codeText = course.class_code ? `Code: ${course.class_code} • ` : "";
+  meta.textContent = `${codeText}${course.approved_count ?? 0} approved • ${course.pending_count ?? 0} pending • ${course.topic_count} topics`;
 
   const desc = document.createElement("p");
   desc.className = "feature-text";
@@ -64,8 +76,15 @@ function createTeacherCourseCard(course) {
   const manageLink = document.createElement("a");
   manageLink.href = `/teacher/course.html?id=${course.id}`;
   manageLink.className = "btn btn-primary btn-sm";
-  manageLink.textContent = "Manage Course & Topics";
+  manageLink.textContent = "Manage Classroom";
   actions.appendChild(manageLink);
+
+  if ((course.pending_count ?? 0) > 0) {
+    const pBadge = document.createElement("span");
+    pBadge.className = "badge badge-warning";
+    pBadge.textContent = `${course.pending_count} Pending`;
+    actions.appendChild(pBadge);
+  }
 
   card.append(top, actions);
   return card;
@@ -226,11 +245,17 @@ async function renderCourseDetailPage() {
     return;
   }
 
+  let currentClassCode = "";
+  let activeSetId = null;
+
   const loadDetail = async () => {
     const detail = await fetchTeacherCourseDetail(courseId);
+    currentClassCode = detail.class_code || "";
     document.getElementById("course-heading").textContent = detail.title;
     document.getElementById("edit-course-title").value = detail.title;
     document.getElementById("edit-course-desc").value = detail.description || "";
+    const codeBadge = document.getElementById("teacher-class-code-badge");
+    if (codeBadge) codeBadge.textContent = `Code: ${currentClassCode || "—"}`;
 
     const tbody = document.getElementById("topics-table-body");
     tbody.textContent = "";
@@ -288,6 +313,330 @@ async function renderCourseDetailPage() {
   };
 
   await loadDetail();
+
+  const loadAnalytics = async () => {
+    const body = document.getElementById("cls-analytics-body");
+    if (!body) return;
+    const data = await fetchClassroomAnalytics(courseId);
+    document.getElementById("cls-stat-approved").textContent = String(data.approved_students_count);
+    document.getElementById("cls-stat-pending").textContent = String(data.pending_requests_count);
+    document.getElementById("cls-stat-sets").textContent = `${data.published_sets_count}/${data.question_sets_count}`;
+    document.getElementById("cls-stat-subs").textContent = String(data.total_submissions);
+    document.getElementById("cls-stat-avg").textContent =
+      data.class_average_percentage !== null ? `${data.class_average_percentage}%` : "—";
+
+    body.textContent = "";
+    if (data.students.length === 0) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 6;
+      td.textContent = "No approved students yet.";
+      tr.appendChild(td);
+      body.appendChild(tr);
+      return;
+    }
+    data.students.forEach((st) => {
+      const tr = document.createElement("tr");
+      const c1 = document.createElement("td");
+      c1.textContent = `${st.student_name} (${st.student_email})`;
+      const c2 = document.createElement("td");
+      c2.textContent = String(st.sets_attempted);
+      const c3 = document.createElement("td");
+      c3.textContent = String(st.submissions_count);
+      const c4 = document.createElement("td");
+      c4.textContent = st.total_marks_possible > 0 ? `${st.total_marks_earned} / ${st.total_marks_possible}` : "—";
+      const c5 = document.createElement("td");
+      c5.textContent = st.average_percentage !== null ? `${st.average_percentage}%` : "—";
+      const c6 = document.createElement("td");
+      if (st.submissions.length > 0) {
+        const latest = st.submissions[0];
+        c6.textContent = `${latest.question_set_title}: ${latest.marks_obtained}/${latest.total_marks_possible} (${latest.percentage}%)`;
+      } else {
+        c6.textContent = "No attempts";
+      }
+      tr.append(c1, c2, c3, c4, c5, c6);
+      body.appendChild(tr);
+    });
+  };
+
+  const loadEnrollments = async () => {
+    const body = document.getElementById("enrollment-requests-body");
+    const filterSel = document.getElementById("enrollment-filter-select");
+    if (!body) return;
+    const statusFilter = filterSel ? filterSel.value : "";
+    const rows = await fetchClassroomEnrollments(courseId, statusFilter);
+    body.textContent = "";
+    if (rows.length === 0) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 5;
+      td.textContent = "No enrollment requests match this filter.";
+      tr.appendChild(td);
+      body.appendChild(tr);
+      return;
+    }
+    rows.forEach((enr) => {
+      const tr = document.createElement("tr");
+      const c1 = document.createElement("td");
+      c1.textContent = enr.student_name;
+      const c2 = document.createElement("td");
+      c2.textContent = enr.student_email;
+      const c3 = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className =
+        enr.status === "approved"
+          ? "badge badge-success"
+          : enr.status === "rejected"
+          ? "badge badge-error"
+          : "badge badge-warning";
+      badge.textContent = enr.status;
+      c3.appendChild(badge);
+      const c4 = document.createElement("td");
+      c4.textContent = new Date(enr.enrolled_at).toLocaleDateString();
+      const c5 = document.createElement("td");
+      c5.className = "card-actions";
+
+      if (enr.status !== "approved") {
+        const approveBtn = document.createElement("button");
+        approveBtn.type = "button";
+        approveBtn.className = "btn btn-primary btn-sm";
+        approveBtn.textContent = "Approve";
+        approveBtn.onclick = async () => {
+          try {
+            await reviewEnrollment(enr.id, "approved");
+            showMsg("course-detail-feedback", `Approved ${enr.student_name}.`);
+            await Promise.all([loadEnrollments(), loadAnalytics()]);
+          } catch (err) {
+            showMsg("course-detail-feedback", `Error: ${err.message}`);
+          }
+        };
+        c5.appendChild(approveBtn);
+      }
+      if (enr.status !== "rejected") {
+        const rejectBtn = document.createElement("button");
+        rejectBtn.type = "button";
+        rejectBtn.className = "btn btn-secondary btn-sm";
+        rejectBtn.textContent = "Reject";
+        rejectBtn.onclick = async () => {
+          try {
+            await reviewEnrollment(enr.id, "rejected");
+            showMsg("course-detail-feedback", `Rejected ${enr.student_name}.`);
+            await Promise.all([loadEnrollments(), loadAnalytics()]);
+          } catch (err) {
+            showMsg("course-detail-feedback", `Error: ${err.message}`);
+          }
+        };
+        c5.appendChild(rejectBtn);
+      }
+      tr.append(c1, c2, c3, c4, c5);
+      body.appendChild(tr);
+    });
+  };
+
+  const openSetBuilder = async (setId) => {
+    activeSetId = setId;
+    const card = document.getElementById("qset-builder-card");
+    const detail = await fetchTeacherQuestionSetDetail(setId);
+    card.classList.remove("hidden");
+    document.getElementById("qset-builder-title").textContent =
+      `${detail.title} (${detail.question_count} questions • ${detail.total_marks} marks)`;
+    const statusBadge = document.getElementById("qset-builder-status");
+    statusBadge.textContent = detail.is_published ? "Published" : "Draft";
+    statusBadge.className = detail.is_published ? "badge badge-success" : "badge badge-warning";
+    const pubBtn = document.getElementById("qset-publish-btn");
+    pubBtn.textContent = detail.is_published ? "Unpublish" : "Publish";
+    pubBtn.onclick = async () => {
+      try {
+        await publishQuestionSet(detail.id, !detail.is_published);
+        showMsg(
+          "course-detail-feedback",
+          detail.is_published ? "Question set moved to Draft." : "Question set published to students."
+        );
+        await Promise.all([openSetBuilder(detail.id), loadQuestionSets(), loadAnalytics()]);
+      } catch (err) {
+        showMsg("course-detail-feedback", `Error: ${err.message}`);
+      }
+    };
+
+    const itemsBody = document.getElementById("qset-items-body");
+    itemsBody.textContent = "";
+    if (detail.items.length === 0) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 4;
+      td.textContent = "No questions added yet. Use the form below to add one.";
+      tr.appendChild(td);
+      itemsBody.appendChild(tr);
+    } else {
+      detail.items.forEach((item, idx) => {
+        const tr = document.createElement("tr");
+        const c1 = document.createElement("td");
+        c1.textContent = String(idx + 1);
+        const c2 = document.createElement("td");
+        c2.textContent = item.question_text;
+        const c3 = document.createElement("td");
+        c3.textContent = String(item.marks);
+        const c4 = document.createElement("td");
+        c4.className = "card-actions";
+
+        const editMarksBtn = document.createElement("button");
+        editMarksBtn.type = "button";
+        editMarksBtn.className = "btn btn-secondary btn-sm";
+        editMarksBtn.textContent = "Marks";
+        editMarksBtn.onclick = async () => {
+          const val = window.prompt("Marks for this question:", String(item.marks));
+          const num = Number(val);
+          if (!val || Number.isNaN(num) || num <= 0) return;
+          try {
+            await updateQuestionSetItem(detail.id, item.id, { marks: num });
+            await Promise.all([openSetBuilder(detail.id), loadQuestionSets()]);
+          } catch (err) {
+            showMsg("course-detail-feedback", `Error: ${err.message}`);
+          }
+        };
+
+        const rmBtn = document.createElement("button");
+        rmBtn.type = "button";
+        rmBtn.className = "btn btn-secondary btn-sm";
+        rmBtn.textContent = "Remove";
+        rmBtn.onclick = async () => {
+          try {
+            await removeQuestionSetItem(detail.id, item.id);
+            await Promise.all([openSetBuilder(detail.id), loadQuestionSets()]);
+          } catch (err) {
+            showMsg("course-detail-feedback", `Error: ${err.message}`);
+          }
+        };
+
+        c4.append(editMarksBtn, rmBtn);
+        tr.append(c1, c2, c3, c4);
+        itemsBody.appendChild(tr);
+      });
+    }
+  };
+
+  const loadQuestionSets = async () => {
+    const list = document.getElementById("question-sets-list");
+    if (!list) return;
+    const sets = await fetchTeacherQuestionSets(courseId);
+    list.textContent = "";
+    if (sets.length === 0) {
+      const p = document.createElement("p");
+      p.className = "status-note";
+      p.textContent = "No question sets created yet.";
+      list.appendChild(p);
+      return;
+    }
+    sets.forEach((qs) => {
+      const row = document.createElement("div");
+      row.className = "status-row";
+      const left = document.createElement("span");
+      left.textContent = `${qs.title} — ${qs.question_count} Qs • ${qs.total_marks} marks • ${qs.submission_count} submissions`;
+      const right = document.createElement("div");
+      right.className = "card-actions";
+      const badge = document.createElement("span");
+      badge.className = qs.is_published ? "badge badge-success" : "badge badge-warning";
+      badge.textContent = qs.is_published ? "Published" : "Draft";
+      const openBtn = document.createElement("button");
+      openBtn.type = "button";
+      openBtn.className = "btn btn-primary btn-sm";
+      openBtn.textContent = "Manage Questions";
+      openBtn.onclick = () => openSetBuilder(qs.id);
+      right.append(badge, openBtn);
+      row.append(left, right);
+      list.appendChild(row);
+    });
+  };
+
+  await Promise.all([loadAnalytics(), loadEnrollments(), loadQuestionSets()]);
+
+  const copyBtn = document.getElementById("copy-class-code-btn");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", async () => {
+      if (!currentClassCode) return;
+      try {
+        await navigator.clipboard.writeText(currentClassCode);
+        showMsg("course-detail-feedback", `Copied class code ${currentClassCode}.`);
+      } catch {
+        showMsg("course-detail-feedback", `Class code: ${currentClassCode}`);
+      }
+    });
+  }
+
+  const regenBtn = document.getElementById("regen-class-code-btn");
+  if (regenBtn) {
+    regenBtn.addEventListener("click", async () => {
+      try {
+        const res = await regenerateClassCode(courseId);
+        currentClassCode = res.class_code;
+        document.getElementById("teacher-class-code-badge").textContent = `Code: ${currentClassCode}`;
+        showMsg("course-detail-feedback", `Generated new class code: ${currentClassCode}`);
+      } catch (err) {
+        showMsg("course-detail-feedback", `Error: ${err.message}`);
+      }
+    });
+  }
+
+  const enrFilter = document.getElementById("enrollment-filter-select");
+  if (enrFilter) {
+    enrFilter.addEventListener("change", loadEnrollments);
+  }
+
+  const createSetForm = document.getElementById("create-qset-form");
+  if (createSetForm) {
+    createSetForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const created = await createQuestionSet(courseId, {
+          title: document.getElementById("qset-title-input").value.trim(),
+          description: document.getElementById("qset-desc-input").value.trim(),
+        });
+        createSetForm.reset();
+        showMsg("course-detail-feedback", `Created draft question set "${created.title}".`);
+        await Promise.all([loadQuestionSets(), loadAnalytics(), openSetBuilder(created.id)]);
+      } catch (err) {
+        showMsg("course-detail-feedback", `Error: ${err.message}`);
+      }
+    });
+  }
+
+  const closeBuilderBtn = document.getElementById("qset-close-builder-btn");
+  if (closeBuilderBtn) {
+    closeBuilderBtn.addEventListener("click", () => {
+      document.getElementById("qset-builder-card").classList.add("hidden");
+      activeSetId = null;
+    });
+  }
+
+  const addSetQForm = document.getElementById("add-qset-question-form");
+  if (addSetQForm) {
+    addSetQForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!activeSetId) return;
+      const correctIdx = Number(document.getElementById("qset-correct-idx").value);
+      const options = [0, 1, 2, 3].map((idx) => ({
+        option_text: document.getElementById(`qset-opt-${idx}`).value.trim(),
+        is_correct: idx === correctIdx,
+      }));
+      try {
+        await addQuestionToSet(activeSetId, {
+          marks: Number(document.getElementById("qset-new-marks").value),
+          new_question: {
+            question_text: document.getElementById("qset-new-text").value.trim(),
+            difficulty: "medium",
+            explanation: document.getElementById("qset-new-exp").value.trim(),
+            options,
+          },
+        });
+        addSetQForm.reset();
+        document.getElementById("qset-new-marks").value = "2";
+        showMsg("course-detail-feedback", "Question added to question set.");
+        await Promise.all([openSetBuilder(activeSetId), loadQuestionSets()]);
+      } catch (err) {
+        showMsg("course-detail-feedback", `Error: ${err.message}`);
+      }
+    });
+  }
 
   document.getElementById("edit-course-form").addEventListener("submit", async (e) => {
     e.preventDefault();

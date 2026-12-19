@@ -45,7 +45,10 @@ def build_teacher_support_indicators(db: Session, teacher_id: int) -> list[dict]
     enrollments = list(
         db.scalars(
             select(Enrollment)
-            .where(Enrollment.course_id.in_(course_ids))
+            .where(
+                Enrollment.course_id.in_(course_ids),
+                Enrollment.status == "approved",
+            )
             .options(selectinload(Enrollment.student))
         ).all()
     )

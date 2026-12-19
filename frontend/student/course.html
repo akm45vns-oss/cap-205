@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Course Topics — Student Portal</title>
+  <title>Classroom Content — Student Portal</title>
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
   <script src="/assets/vendor/lucide.min.js" defer></script>
 </head>
 <body data-page="course">
@@ -17,8 +18,9 @@
       </a>
       <ul class="sidebar-nav">
         <li><a href="/student/dashboard.html" class="sidebar-link">Dashboard</a></li>
-        <li><a href="/student/courses.html" class="sidebar-link active">Courses</a></li>
+        <li><a href="/student/courses.html" class="sidebar-link active">Classrooms</a></li>
         <li><a href="/student/history.html" class="sidebar-link">Quiz History</a></li>
+        <li><a href="/student/profile.html" class="sidebar-link">Profile &amp; Marks</a></li>
       </ul>
       <div class="sidebar-footer">
         <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
@@ -28,17 +30,43 @@
     <div class="dashboard-main">
       <header class="topbar">
         <div>
-          <h1 id="course-title" class="topbar-title">Loading course...</h1>
-          <p id="course-subtitle" class="topbar-subtitle">Select a topic to start a 5-question practice quiz.</p>
+          <h1 id="course-title" class="topbar-title">Loading classroom...</h1>
+          <p id="course-subtitle" class="topbar-subtitle">Checking enrollment status...</p>
         </div>
-        <a href="/student/courses.html" class="btn btn-secondary btn-sm">Back to Courses</a>
+        <div class="card-actions">
+          <span id="course-code-badge" class="badge badge-info hidden"></span>
+          <a href="/student/courses.html" class="btn btn-secondary btn-sm">Back to Classrooms</a>
+        </div>
       </header>
 
       <main class="dashboard-content">
         <p id="page-feedback" class="status-note hidden"></p>
-        <section class="card">
+
+        <section id="approval-lock-card" class="card hidden">
           <div class="card-header">
-            <h2 class="card-title">Course Topics</h2>
+            <h2 class="card-title">Classroom Locked</h2>
+            <span id="lock-status-badge" class="badge badge-warning">Pending Approval</span>
+          </div>
+          <p id="approval-lock-msg" class="feature-text"></p>
+          <div class="card-actions" style="margin-top: 0.75rem;">
+            <button id="lock-request-btn" type="button" class="btn btn-primary btn-sm hidden">
+              Request Enrollment
+            </button>
+          </div>
+        </section>
+
+        <section id="question-sets-section" class="card hidden">
+          <div class="card-header">
+            <h2 class="card-title">Published Question Sets (Graded Assessments)</h2>
+          </div>
+          <div id="question-sets-grid" class="course-grid">
+            <p class="status-note">Loading question sets...</p>
+          </div>
+        </section>
+
+        <section id="topics-section" class="card">
+          <div class="card-header">
+            <h2 class="card-title">Adaptive Practice Topics</h2>
             <span id="enroll-status-badge" class="badge badge-info">Checking...</span>
           </div>
           <div id="topics-grid" class="course-grid">
@@ -52,4 +80,3 @@
   <script type="module" src="/js/student.js"></script>
 </body>
 </html>
-

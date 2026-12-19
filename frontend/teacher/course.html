@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Manage Course &amp; Topics — Teacher Portal</title>
+  <title>Manage Classroom — Teacher Portal</title>
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
   <script src="/assets/vendor/lucide.min.js" defer></script>
 </head>
 <body data-page="course">
@@ -30,22 +31,207 @@
     <div class="dashboard-main">
       <header class="topbar">
         <div>
-          <h1 id="course-heading" class="topbar-title">Loading course...</h1>
-          <p id="user-meta" class="topbar-subtitle">Edit course details and manage topics.</p>
+          <h1 id="course-heading" class="topbar-title">Loading classroom...</h1>
+          <p id="user-meta" class="topbar-subtitle">Manage enrollments, question sets, topics, and analytics.</p>
         </div>
-        <a href="/teacher/courses.html" class="btn btn-secondary btn-sm">Back to Courses</a>
+        <div class="card-actions">
+          <span id="teacher-class-code-badge" class="badge badge-info">Code: —</span>
+          <button id="copy-class-code-btn" type="button" class="btn btn-secondary btn-sm">Copy Code</button>
+          <button id="regen-class-code-btn" type="button" class="btn btn-secondary btn-sm">New Code</button>
+          <a href="/teacher/courses.html" class="btn btn-secondary btn-sm">Back to Courses</a>
+        </div>
       </header>
 
       <main class="dashboard-content">
         <p id="course-detail-feedback" class="status-note hidden"></p>
 
+        <!-- Classroom Performance Analytics -->
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title">Edit Course Details</h2>
+            <h2 class="card-title">Classroom Performance Analytics</h2>
+          </div>
+          <div class="stats-grid" style="margin-bottom: 1rem;">
+            <div class="stat-card">
+              <p class="stat-label">Approved Students</p>
+              <p id="cls-stat-approved" class="stat-value">—</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Pending Requests</p>
+              <p id="cls-stat-pending" class="stat-value">—</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Published Sets</p>
+              <p id="cls-stat-sets" class="stat-value">—</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Total Submissions</p>
+              <p id="cls-stat-subs" class="stat-value">—</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Class Average</p>
+              <p id="cls-stat-avg" class="stat-value">—</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Sets Attempted</th>
+                  <th>Submissions</th>
+                  <th>Total Marks</th>
+                  <th>Average %</th>
+                  <th>Latest Attempt</th>
+                </tr>
+              </thead>
+              <tbody id="cls-analytics-body">
+                <tr><td colspan="6">Loading analytics...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Enrollment Requests Approval -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Enrollment Requests</h2>
+            <select id="enrollment-filter-select" class="form-control" style="max-width: 180px;">
+              <option value="">All Statuses</option>
+              <option value="pending" selected>Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Email</th>
+                  <th>Status</th>
+                  <th>Requested</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="enrollment-requests-body">
+                <tr><td colspan="5">Loading enrollment requests...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Question Sets Management -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Question Sets &amp; Graded Assessments</h2>
+          </div>
+          <form id="create-qset-form" class="form-grid" style="margin-bottom: 1rem;">
+            <div class="form-row-2">
+              <div class="form-group-inline">
+                <label for="qset-title-input" class="form-label-sm">Question Set Title</label>
+                <input id="qset-title-input" type="text" class="form-control" placeholder="e.g. Unit 1 Quiz" required minlength="2" />
+              </div>
+              <div class="form-group-inline">
+                <label for="qset-desc-input" class="form-label-sm">Description</label>
+                <input id="qset-desc-input" type="text" class="form-control" placeholder="Optional instructions" />
+              </div>
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary btn-sm">Create Draft Question Set</button>
+            </div>
+          </form>
+
+          <div id="question-sets-list" class="status-list">
+            <p class="status-note">Loading question sets...</p>
+          </div>
+        </section>
+
+        <!-- Active Question Set Builder -->
+        <section id="qset-builder-card" class="card hidden">
+          <div class="card-header">
+            <h2 id="qset-builder-title" class="card-title">Manage Question Set</h2>
+            <div class="card-actions">
+              <span id="qset-builder-status" class="badge badge-warning">Draft</span>
+              <button id="qset-publish-btn" type="button" class="btn btn-primary btn-sm">Publish</button>
+              <button id="qset-close-builder-btn" type="button" class="btn btn-secondary btn-sm">Close</button>
+            </div>
+          </div>
+
+          <div id="qset-items-wrap" class="table-wrap" style="margin-bottom: 1rem;">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Question</th>
+                  <th>Marks</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="qset-items-body">
+                <tr><td colspan="4">No questions added yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <form id="add-qset-question-form" class="form-grid">
+            <h3 class="feature-title" style="margin-bottom: 0;">Add New Question to Set</h3>
+            <div class="form-row-2">
+              <div class="form-group-inline">
+                <label for="qset-new-text" class="form-label-sm">Question Text</label>
+                <input id="qset-new-text" type="text" class="form-control" required minlength="5" placeholder="Enter question..." />
+              </div>
+              <div class="form-group-inline">
+                <label for="qset-new-marks" class="form-label-sm">Marks</label>
+                <input id="qset-new-marks" type="number" min="0.5" max="100" step="0.5" value="2" class="form-control" required />
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group-inline">
+                <label for="qset-opt-0" class="form-label-sm">Option A</label>
+                <input id="qset-opt-0" type="text" class="form-control" required />
+              </div>
+              <div class="form-group-inline">
+                <label for="qset-opt-1" class="form-label-sm">Option B</label>
+                <input id="qset-opt-1" type="text" class="form-control" required />
+              </div>
+              <div class="form-group-inline">
+                <label for="qset-opt-2" class="form-label-sm">Option C</label>
+                <input id="qset-opt-2" type="text" class="form-control" required />
+              </div>
+              <div class="form-group-inline">
+                <label for="qset-opt-3" class="form-label-sm">Option D</label>
+                <input id="qset-opt-3" type="text" class="form-control" required />
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group-inline">
+                <label for="qset-correct-idx" class="form-label-sm">Correct Option</label>
+                <select id="qset-correct-idx" class="form-control">
+                  <option value="0">Option A</option>
+                  <option value="1">Option B</option>
+                  <option value="2">Option C</option>
+                  <option value="3">Option D</option>
+                </select>
+              </div>
+              <div class="form-group-inline">
+                <label for="qset-new-exp" class="form-label-sm">Explanation (optional)</label>
+                <input id="qset-new-exp" type="text" class="form-control" placeholder="Shown after submission" />
+              </div>
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary btn-sm">Add Question to Set</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Existing Course Edit & Topics -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Edit Classroom Details</h2>
           </div>
           <form id="edit-course-form" class="form-grid">
             <div class="form-group-inline">
-              <label for="edit-course-title" class="form-label-sm">Course Title</label>
+              <label for="edit-course-title" class="form-label-sm">Classroom Title</label>
               <input id="edit-course-title" type="text" class="form-control" required minlength="2" />
             </div>
             <div class="form-group-inline">
@@ -53,14 +239,14 @@
               <textarea id="edit-course-desc" rows="2" class="form-control"></textarea>
             </div>
             <div>
-              <button type="submit" class="btn btn-primary btn-sm">Save Course Changes</button>
+              <button type="submit" class="btn btn-primary btn-sm">Save Classroom Changes</button>
             </div>
           </form>
         </section>
 
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title">Add Topic</h2>
+            <h2 class="card-title">Add Adaptive Topic</h2>
           </div>
           <form id="add-topic-form" class="form-grid">
             <div class="form-row-2">
@@ -81,7 +267,7 @@
 
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title">Course Topics</h2>
+            <h2 class="card-title">Adaptive Practice Topics</h2>
           </div>
           <div class="table-wrap">
             <table>
@@ -106,4 +292,3 @@
   <script type="module" src="/js/teacher.js"></script>
 </body>
 </html>
-

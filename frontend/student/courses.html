@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Courses — Student Portal</title>
+  <title>Classrooms — Student Portal</title>
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
   <script src="/assets/vendor/lucide.min.js" defer></script>
 </head>
 <body data-page="courses">
@@ -17,8 +18,9 @@
       </a>
       <ul class="sidebar-nav">
         <li><a href="/student/dashboard.html" class="sidebar-link">Dashboard</a></li>
-        <li><a href="/student/courses.html" class="sidebar-link active">Courses</a></li>
+        <li><a href="/student/courses.html" class="sidebar-link active">Classrooms</a></li>
         <li><a href="/student/history.html" class="sidebar-link">Quiz History</a></li>
+        <li><a href="/student/profile.html" class="sidebar-link">Profile &amp; Marks</a></li>
       </ul>
       <div class="sidebar-footer">
         <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
@@ -28,16 +30,57 @@
     <div class="dashboard-main">
       <header class="topbar">
         <div>
-          <h1 class="topbar-title">Available Courses</h1>
-          <p id="user-meta" class="topbar-subtitle">Enroll in a course to start practicing topics.</p>
+          <h1 class="topbar-title">Classrooms</h1>
+          <p id="user-meta" class="topbar-subtitle">Search classrooms or enter a class code to request enrollment.</p>
         </div>
         <span class="badge badge-info">Student Portal</span>
       </header>
 
       <main class="dashboard-content">
         <p id="page-feedback" class="status-note hidden"></p>
+
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title">Join with Class Code</h2>
+            </div>
+            <form id="join-code-form" class="card-actions" style="flex-wrap: nowrap;">
+              <input
+                id="join-code-input"
+                type="text"
+                class="form-control"
+                placeholder="e.g. CLS-A7K9M2"
+                required
+                minlength="4"
+                maxlength="16"
+              />
+              <button type="submit" class="btn btn-primary btn-sm" style="white-space: nowrap;">
+                Request Join
+              </button>
+            </form>
+            <p class="topbar-subtitle" style="margin-top: 0.5rem;">
+              Access to classroom topics and question sets opens after teacher approval.
+            </p>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title">Search Classrooms</h2>
+            </div>
+            <form id="search-courses-form" class="card-actions" style="flex-wrap: nowrap;">
+              <input
+                id="search-courses-input"
+                type="search"
+                class="form-control"
+                placeholder="Search by title or description..."
+              />
+              <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+            </form>
+          </section>
+        </div>
+
         <div id="all-courses-grid" class="course-grid">
-          <p class="status-note">Loading courses...</p>
+          <p class="status-note">Loading classrooms...</p>
         </div>
       </main>
     </div>
@@ -46,4 +89,3 @@
   <script type="module" src="/js/student.js"></script>
 </body>
 </html>
-

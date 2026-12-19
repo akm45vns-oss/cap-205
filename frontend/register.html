@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Student Registration — Adaptive Learning System</title>
+  <title>Create Account — Adaptive Learning System</title>
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/auth.css" />
   <link rel="stylesheet" href="/css/responsive.css" />
@@ -28,13 +28,20 @@
   <main class="auth-main">
     <section class="auth-card" aria-labelledby="register-heading">
       <div class="auth-header">
-        <h1 id="register-heading" class="auth-title">Student Registration</h1>
-        <p class="auth-subtitle">Public registration creates a Student account.</p>
+        <h1 id="register-heading" class="auth-title">Create Account</h1>
+        <p class="auth-subtitle">Choose your role to register as a Student or Teacher.</p>
       </div>
 
       <div id="auth-error" class="alert alert-error hidden" role="alert"></div>
 
       <form id="register-form" novalidate>
+        <div class="form-group">
+          <label for="account_role" class="form-label">Register As</label>
+          <select id="account_role" name="account_role" class="form-input">
+            <option value="student">Student</option>
+            <option value="teacher">Teacher</option>
+          </select>
+        </div>
         <div class="form-group">
           <label for="full_name" class="form-label">Full Name</label>
           <input
@@ -42,7 +49,7 @@
             name="full_name"
             type="text"
             class="form-input"
-            placeholder="e.g. Ayush Kumar Maurya"
+            placeholder="Enter your full name"
             autocomplete="name"
             required
           />
@@ -110,7 +117,7 @@
         </div>
 
         <button id="register-submit-btn" type="submit" class="btn btn-primary auth-submit">
-          Create Student Account
+          Create Account
         </button>
       </form>
 

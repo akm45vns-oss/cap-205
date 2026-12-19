@@ -2,16 +2,6 @@
 
 **An AI-Driven Platform for Personalised Learning through Knowledge Tracing and Learner Analytics**
 
-- **University:** Lovely Professional University
-- **Programme:** Bachelor of Computer Applications (BCA)
-- **Course:** CAP205 — Next Gen Computing Project I
-- **Section / Group:** D1P2514 / Group 1
-- **Faculty Mentor:** Dr. Ramandeep Kaur
-- **Team Members:**
-  - Ayush Kumar Maurya (12522247)
-  - Sujal Jaiswal (12523811)
-  - Krishana Kumar Koushal (12503786)
-
 ---
 
 ## Technology Stack
@@ -62,7 +52,7 @@ $env:PYTHONPATH="backend"
 - **Health Endpoint:** http://127.0.0.1:8000/api/health
 - **Swagger API Docs:** http://127.0.0.1:8000/docs
 
-### Demonstration Accounts (Academic Prototype Only)
+### Demonstration Accounts
 - **Student:** `student@als.test` / `Student@123`
 - **Teacher:** `teacher@als.test` / `Teacher@123`
 - **Admin:** `admin@als.test` / `Admin@123`
@@ -99,9 +89,9 @@ Raw datasets are excluded from version control/portable inference backups due to
 
 ---
 
-## Portable Prototype Backup Contents
+## Portable Backup Contents
 
-When archiving or transferring the prototype to another Windows computer, include:
+When archiving or transferring the application to another Windows computer, include:
 - **Include:** `frontend/` (including `assets/vendor/`), `backend/`, `ml/artifacts/oulad_risk_model.joblib`, `ml/results/`, `ml/scripts/`, `docs/`, `setup.bat`, `start.bat`, `.env.example`, `.gitignore`, `README.md`, and project markdown documentation.
 - **Exclude:** `.venv/`, `__pycache__/`, `.pytest_cache/`, `.env` (secrets), `*.db` / `*.db.bak*` (regenerated cleanly via `app.seed`), `*.log`, and large raw CSV/ZIP datasets in `ml/data/`.
 

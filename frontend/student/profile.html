@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile &amp; Marks History — Student Portal</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+  <script src="/assets/vendor/lucide.min.js" defer></script>
+</head>
+<body data-assessment-page="profile">
+  <div class="dashboard-shell">
+    <aside class="sidebar">
+      <a href="/" class="sidebar-brand">
+        <i data-lucide="graduation-cap" width="20" height="20"></i>
+        <span>ALS Student</span>
+      </a>
+      <ul class="sidebar-nav">
+        <li><a href="/student/dashboard.html" class="sidebar-link">Dashboard</a></li>
+        <li><a href="/student/courses.html" class="sidebar-link">Classrooms</a></li>
+        <li><a href="/student/history.html" class="sidebar-link">Quiz History</a></li>
+        <li><a href="/student/profile.html" class="sidebar-link active">Profile &amp; Marks</a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
+      </div>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div>
+          <h1 id="profile-name" class="topbar-title">Student Profile</h1>
+          <p id="profile-meta" class="topbar-subtitle">Loading profile...</p>
+        </div>
+        <a href="/student/courses.html" class="btn btn-primary btn-sm">Browse Classrooms</a>
+      </header>
+
+      <main class="dashboard-content">
+        <section class="stats-grid">
+          <div class="stat-card">
+            <p class="stat-label">Approved Classrooms</p>
+            <p id="prof-approved" class="stat-value">—</p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-label">Pending Requests</p>
+            <p id="prof-pending" class="stat-value">—</p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-label">Question Sets Attempted</p>
+            <p id="prof-sets" class="stat-value">—</p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-label">Total Marks (Sets)</p>
+            <p id="prof-marks" class="stat-value">—</p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-label">Average Set Score</p>
+            <p id="prof-avg" class="stat-value">—</p>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Complete Marks &amp; Attempt History</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Classroom</th>
+                  <th>Assessment / Topic</th>
+                  <th>Marks</th>
+                  <th>Score %</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="profile-history-body">
+                <tr><td colspan="8">Loading history...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/js/assessment.js"></script>
+</body>
+</html>

@@ -27,16 +27,13 @@ from app.utils.security import (
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
-@router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
-def register_student(
+def _register_user_with_role(
     payload: RegisterRequest,
+    role: str,
     response: Response,
-    db: Session = Depends(get_db),
+    db: Session,
 ) -> AuthResponse:
-    """
-    Register a new student account.
-    Public registration always assigns the 'student' role server-side.
-    """
+    """Shared registration helper with server-enforced role."""
     normalized_email = payload.email.strip().lower()
     existing_user = db.scalar(select(User).where(User.email == normalized_email))
     if existing_user:
@@ -49,7 +46,7 @@ def register_student(
         full_name=payload.full_name.strip(),
         email=normalized_email,
         password_hash=hash_password(payload.password),
-        role="student",
+        role=role,
         is_active=True,
     )
     db.add(new_user)
@@ -59,11 +56,44 @@ def register_student(
     token = create_access_token(new_user.id, new_user.role)
     set_auth_cookies(response, token)
 
+    label = "Teacher" if role == "teacher" else "Student"
     return AuthResponse(
-        message="Registration successful",
+        message=f"{label} registration successful",
         user=UserOut.model_validate(new_user),
-        redirect_url=ROLE_REDIRECT_MAP["student"],
+        redirect_url=ROLE_REDIRECT_MAP[role],
     )
+
+
+@router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+def register_student(
+    payload: RegisterRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> AuthResponse:
+    """
+    Public registration endpoint (backward compatible: always assigns 'student').
+    """
+    return _register_user_with_role(payload, "student", response, db)
+
+
+@router.post("/register/student", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+def register_student_explicit(
+    payload: RegisterRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> AuthResponse:
+    """Register a new student account."""
+    return _register_user_with_role(payload, "student", response, db)
+
+
+@router.post("/register/teacher", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+def register_teacher(
+    payload: RegisterRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> AuthResponse:
+    """Register a new teacher account (never grants admin privileges)."""
+    return _register_user_with_role(payload, "teacher", response, db)
 
 
 @router.post("/login", response_model=AuthResponse)

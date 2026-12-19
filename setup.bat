@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 
 echo ========================================================================
-echo   Adaptive Learning System (CAP205) - First-Time Windows Setup
+echo   Adaptive Learning System - First-Time Windows Setup
 echo ========================================================================
 echo.
 

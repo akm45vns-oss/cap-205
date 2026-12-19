@@ -17,7 +17,7 @@ from app.ml.risk_predictor import (
     load_bkt_evaluation_summary,
     load_evaluation_summary,
 )
-from app.routers import admin, auth, quiz, student, teacher
+from app.routers import admin, assessments, auth, quiz, student, teacher
 
 settings = get_settings()
 FRONTEND_DIR = ROOT_DIR / "frontend"
@@ -34,7 +34,7 @@ app = FastAPI(
     title=settings.app_name,
     description=(
         "AI-Driven Platform for Personalised Learning through Bayesian Knowledge Tracing "
-        "and Learner Analytics (CAP205 — Lovely Professional University)."
+        "and Learner Analytics."
     ),
     version="0.2.0",
     docs_url="/docs",
@@ -57,6 +57,7 @@ app.include_router(admin.router)
 app.include_router(teacher.router)
 app.include_router(student.router)
 app.include_router(quiz.router)
+app.include_router(assessments.router)
 
 
 @app.get("/api/health", tags=["System"])

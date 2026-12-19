@@ -1,6 +1,6 @@
 # Machine Learning Explanation — Bayesian Knowledge Tracing (Phase 4)
 
-This document explains the adaptive learning and knowledge tracing components in simple technical English for undergraduate viva preparation.
+This document explains the adaptive learning and knowledge tracing components in simple technical English.
 
 ## 1. What Is Bayesian Knowledge Tracing (BKT)?
 Bayesian Knowledge Tracing is a Hidden Markov Model used in intelligent tutoring systems to estimate the probability that a student has mastered a specific topic (`mastery_probability` in `[0.0, 1.0]`) based on their sequence of right and wrong answers.

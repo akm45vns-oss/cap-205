@@ -1,6 +1,6 @@
 # Risk Prediction Explanation — OULAD Machine Learning Pipeline (Phase 5)
 
-This document explains the Phase 5 academic at-risk prediction pipeline in simple technical English for undergraduate BCA viva preparation.
+This document explains the Phase 5 at-risk prediction pipeline in simple technical English.
 
 ## 1. What Is Machine Learning Classification?
 Classification predicts a discrete category (label) from numerical or categorical input features. Here, we perform **binary classification** to predict whether a student is likely to face an unsuccessful course outcome (`1 = At-Risk`) or succeed (`0 = Not At-Risk`).

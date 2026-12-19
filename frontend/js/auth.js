@@ -2,7 +2,7 @@
  * Adaptive Learning System — Login & Registration Page Controller
  */
 
-import { loginUser, registerStudent } from "./api.js";
+import { loginUser, registerStudent, registerTeacher } from "./api.js";
 
 function showError(message) {
   const box = document.getElementById("auth-error");
@@ -67,6 +67,8 @@ function initRegisterForm() {
     event.preventDefault();
     clearError();
 
+    const roleSelect = document.getElementById("account_role");
+    const role = roleSelect ? roleSelect.value : "student";
     const fullName = document.getElementById("full_name").value.trim();
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value;
@@ -82,16 +84,18 @@ function initRegisterForm() {
     submitBtn.textContent = "Creating account...";
 
     try {
-      const data = await registerStudent({
+      const registerFn = role === "teacher" ? registerTeacher : registerStudent;
+      const data = await registerFn({
         full_name: fullName,
         email,
         password,
       });
-      window.location.href = data.redirect_url || "/student/dashboard.html";
+      window.location.href =
+        data.redirect_url || (role === "teacher" ? "/teacher/dashboard.html" : "/student/dashboard.html");
     } catch (error) {
       showError(error.message || "Registration failed.");
       submitBtn.disabled = false;
-      submitBtn.textContent = "Create Student Account";
+      submitBtn.textContent = "Create Account";
     }
   });
 }

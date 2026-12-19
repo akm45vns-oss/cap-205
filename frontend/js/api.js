@@ -68,7 +68,9 @@ async function apiRequest(endpoint, options = {}) {
 export const fetchSystemHealth = () => apiRequest("/health");
 export const fetchModelSummary = () => apiRequest("/model-summary");
 export const registerStudent = (payload) =>
-  apiRequest("/auth/register", { method: "POST", body: JSON.stringify(payload) });
+  apiRequest("/auth/register/student", { method: "POST", body: JSON.stringify(payload) });
+export const registerTeacher = (payload) =>
+  apiRequest("/auth/register/teacher", { method: "POST", body: JSON.stringify(payload) });
 export const loginUser = (payload) =>
   apiRequest("/auth/login", { method: "POST", body: JSON.stringify(payload) });
 export const logoutUser = () => apiRequest("/auth/logout", { method: "POST" });
@@ -83,11 +85,31 @@ export const updateUserStatus = (userId, isActive) =>
   });
 
 /* Student */
-export const fetchStudentCourses = () => apiRequest("/student/courses");
+export const fetchStudentCourses = (query = "") => {
+  const q = query ? `?q=${encodeURIComponent(query)}` : "";
+  return apiRequest(`/student/courses${q}`);
+};
 export const enrollInCourse = (courseId) =>
-  apiRequest(`/student/courses/${courseId}/enroll`, { method: "POST" });
+  apiRequest(`/student/courses/${courseId}/request-enrollment`, { method: "POST" });
+export const joinClassroomByCode = (classCode) =>
+  apiRequest("/student/classrooms/join-by-code", {
+    method: "POST",
+    body: JSON.stringify({ class_code: classCode }),
+  });
 export const fetchStudentCourseDetail = (courseId) =>
   apiRequest(`/student/courses/${courseId}`);
+export const fetchStudentQuestionSets = (courseId) =>
+  apiRequest(`/student/courses/${courseId}/question-sets`);
+export const startQuestionSet = (setId) =>
+  apiRequest(`/student/question-sets/${setId}/start`, { method: "POST" });
+export const fetchSubmission = (submissionId) =>
+  apiRequest(`/student/submissions/${submissionId}`);
+export const submitQuestionSet = (submissionId, answers) =>
+  apiRequest(`/student/submissions/${submissionId}/submit`, {
+    method: "POST",
+    body: JSON.stringify({ answers }),
+  });
+export const fetchStudentProfile = () => apiRequest("/student/profile");
 export const fetchStudentHistory = () => apiRequest("/student/history");
 export const fetchStudentProgress = () => apiRequest("/student/progress");
 
@@ -142,3 +164,49 @@ export const predictOuladRisk = (features) =>
     method: "POST",
     body: JSON.stringify(features),
   });
+export const regenerateClassCode = (courseId) =>
+  apiRequest(`/teacher/courses/${courseId}/regenerate-code`, { method: "POST" });
+export const fetchClassroomEnrollments = (courseId, statusFilter = "") => {
+  const qs = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
+  return apiRequest(`/teacher/courses/${courseId}/enrollments${qs}`);
+};
+export const reviewEnrollment = (enrollmentId, status) =>
+  apiRequest(`/teacher/enrollments/${enrollmentId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+export const fetchTeacherQuestionSets = (courseId) =>
+  apiRequest(`/teacher/courses/${courseId}/question-sets`);
+export const createQuestionSet = (courseId, payload) =>
+  apiRequest(`/teacher/courses/${courseId}/question-sets`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+export const fetchTeacherQuestionSetDetail = (setId) =>
+  apiRequest(`/teacher/question-sets/${setId}`);
+export const updateQuestionSet = (setId, payload) =>
+  apiRequest(`/teacher/question-sets/${setId}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+export const publishQuestionSet = (setId, isPublished) =>
+  apiRequest(`/teacher/question-sets/${setId}/publish`, {
+    method: "PATCH",
+    body: JSON.stringify({ is_published: isPublished }),
+  });
+export const addQuestionToSet = (setId, payload) =>
+  apiRequest(`/teacher/question-sets/${setId}/questions`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+export const updateQuestionSetItem = (setId, itemId, payload) =>
+  apiRequest(`/teacher/question-sets/${setId}/questions/${itemId}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+export const removeQuestionSetItem = (setId, itemId) =>
+  apiRequest(`/teacher/question-sets/${setId}/questions/${itemId}`, {
+    method: "DELETE",
+  });
+export const fetchClassroomAnalytics = (courseId) =>
+  apiRequest(`/teacher/courses/${courseId}/analytics`);

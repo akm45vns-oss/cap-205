@@ -124,15 +124,89 @@ def _migrate_sqlite_phase4() -> None:
         db.commit()
 
 
+def _migrate_sqlite_classroom_upgrade() -> None:
+    """
+    Safely add classroom management columns to existing SQLite tables:
+    - courses.class_code (backfilled with unique CLS-XXXXXX codes)
+    - enrollments.status (existing rows default to 'approved' for continuity)
+    - enrollments.reviewed_at, enrollments.reviewed_by
+    """
+    if not is_sqlite:
+        return
+
+    from app.models.course import generate_class_code
+
+    with engine.begin() as conn:
+        course_cols = {
+            row[1]
+            for row in conn.execute(text("PRAGMA table_info(courses)")).fetchall()
+        }
+        if course_cols and "class_code" not in course_cols:
+            conn.execute(text("ALTER TABLE courses ADD COLUMN class_code VARCHAR(16)"))
+
+        if course_cols:
+            existing_codes = {
+                row[0]
+                for row in conn.execute(
+                    text("SELECT class_code FROM courses WHERE class_code IS NOT NULL")
+                ).fetchall()
+            }
+            missing_ids = [
+                row[0]
+                for row in conn.execute(
+                    text("SELECT id FROM courses WHERE class_code IS NULL OR class_code = ''")
+                ).fetchall()
+            ]
+            for cid in missing_ids:
+                code = generate_class_code()
+                while code in existing_codes:
+                    code = generate_class_code()
+                existing_codes.add(code)
+                conn.execute(
+                    text("UPDATE courses SET class_code = :code WHERE id = :cid"),
+                    {"code": code, "cid": cid},
+                )
+            conn.execute(
+                text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS ix_courses_class_code "
+                    "ON courses (class_code)"
+                )
+            )
+
+        enr_cols = {
+            row[1]
+            for row in conn.execute(text("PRAGMA table_info(enrollments)")).fetchall()
+        }
+        if enr_cols:
+            if "status" not in enr_cols:
+                conn.execute(
+                    text(
+                        "ALTER TABLE enrollments "
+                        "ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'approved'"
+                    )
+                )
+            if "reviewed_at" not in enr_cols:
+                conn.execute(text("ALTER TABLE enrollments ADD COLUMN reviewed_at DATETIME"))
+            if "reviewed_by" not in enr_cols:
+                conn.execute(text("ALTER TABLE enrollments ADD COLUMN reviewed_by INTEGER"))
+            conn.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_enrollments_status "
+                    "ON enrollments (status)"
+                )
+            )
+
+
 def init_db() -> None:
     """
     Import all ORM models and create tables if they do not exist.
-    Automatically creates adaptive_learning.db on first startup and runs safe Phase 4 migration.
+    Automatically creates adaptive_learning.db on first startup and runs safe migrations.
     """
-    from app.models import course, quiz, user  # noqa: F401
+    from app.models import assessment, course, quiz, user  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
     _migrate_sqlite_phase4()
+    _migrate_sqlite_classroom_upgrade()
 
 
 def get_db() -> Generator[Session, None, None]:

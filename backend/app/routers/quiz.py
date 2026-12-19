@@ -135,12 +135,13 @@ def start_quiz(
         select(Enrollment.id).where(
             Enrollment.student_id == student.id,
             Enrollment.course_id == topic.course_id,
+            Enrollment.status == "approved",
         )
     )
     if not enrolled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Please enroll in this course before starting a quiz",
+            detail="Your enrollment must be approved by the teacher before starting a quiz",
         )
 
     first_q, _target_diff, _actual_diff, _reason = select_next_adaptive_question(
