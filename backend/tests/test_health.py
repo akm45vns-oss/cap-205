@@ -81,3 +81,22 @@ def test_settings_load_sqlite_default():
     assert settings.app_name == "Adaptive Learning System"
     assert settings.sqlalchemy_database_url.startswith("sqlite:///")
     assert "adaptive_learning.db" in settings.sqlalchemy_database_url
+
+
+def test_normalize_database_url_postgres_schemes():
+    """Hosted Postgres URLs (postgres://, postgresql://) normalize to psycopg v3."""
+    from app.database import normalize_database_url
+
+    assert (
+        normalize_database_url("postgres://u:p@host/db?sslmode=require")
+        == "postgresql+psycopg://u:p@host/db?sslmode=require"
+    )
+    assert (
+        normalize_database_url("postgresql://u:p@host/db")
+        == "postgresql+psycopg://u:p@host/db"
+    )
+    assert (
+        normalize_database_url("postgresql+psycopg://u:p@host/db")
+        == "postgresql+psycopg://u:p@host/db"
+    )
+    assert normalize_database_url("sqlite:///./adaptive_learning.db") == "sqlite:///./adaptive_learning.db"

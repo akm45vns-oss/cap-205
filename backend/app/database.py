@@ -11,17 +11,32 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import get_settings
 
+def normalize_database_url(raw_url: str) -> str:
+    """
+    Normalize hosted PostgreSQL URLs (Render, Neon, Supabase) to SQLAlchemy's
+    psycopg v3 driver scheme while leaving SQLite and explicit driver URLs intact.
+    """
+    if raw_url.startswith("postgres://"):
+        return raw_url.replace("postgres://", "postgresql+psycopg://", 1)
+    if raw_url.startswith("postgresql://"):
+        return raw_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    return raw_url
+
+
 settings = get_settings()
-db_url = settings.sqlalchemy_database_url
+db_url = normalize_database_url(settings.sqlalchemy_database_url)
 is_sqlite = db_url.startswith("sqlite")
+is_postgres = db_url.startswith("postgresql")
 
 connect_args = {"check_same_thread": False} if is_sqlite else {}
+engine_kwargs: dict = {"pool_pre_ping": True, "echo": False}
+if is_postgres:
+    engine_kwargs["pool_recycle"] = 300
 
 engine = create_engine(
     db_url,
     connect_args=connect_args,
-    pool_pre_ping=True,
-    echo=False,
+    **engine_kwargs,
 )
 
 # Enable SQLite foreign-key constraint enforcement on every connection.
@@ -226,7 +241,7 @@ def check_database_connection() -> Tuple[bool, str]:
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
-        db_type = "SQLite" if is_sqlite else "Database"
+        db_type = "SQLite" if is_sqlite else ("PostgreSQL" if is_postgres else "Database")
         return True, f"{db_type} connection successful"
     except SQLAlchemyError as exc:
         return False, f"Database unavailable ({type(exc).__name__})"
