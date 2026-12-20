@@ -90,6 +90,11 @@ class QuestionSetSubmission(Base):
 
     __tablename__ = "question_set_submissions"
 
+    classroom_id: Mapped[int | None] = mapped_column(
+        ForeignKey("classrooms.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    classroom = relationship("Classroom")
+
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     question_set_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("question_sets.id", ondelete="CASCADE"), nullable=False, index=True

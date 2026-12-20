@@ -19,7 +19,8 @@ from app.models.assessment import (
     QuestionSetSubmission,
 )
 from app.models.course import Course, Enrollment, Topic, generate_class_code
-from app.models.quiz import Question, QuestionOption
+from app.models.quiz import Question, QuestionOption, QuizSession
+from app.services.classrooms import practice_context, require_classroom, visible_sets
 from app.models.user import User
 from app.schemas.assessment import (
     GradedAnswerOut,
@@ -77,19 +78,11 @@ def _get_owned_set(db: Session, set_id: int, teacher_id: int) -> QuestionSet:
     return qset
 
 
-def _require_approved_enrollment(db: Session, student_id: int, course_id: int) -> None:
-    enr = db.scalar(
-        select(Enrollment).where(
-            Enrollment.student_id == student_id,
-            Enrollment.course_id == course_id,
-            Enrollment.status == "approved",
-        )
-    )
-    if not enr:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Teacher approval is required to access this classroom",
-        )
+def _check_active_submission(db: Session, sub: QuestionSetSubmission) -> None:
+    qset = sub.question_set
+    practice_context(db, sub.student_id, qset.course, sub.classroom_id, qset.id)
+    if not qset.is_published:
+        raise HTTPException(403, "This set is no longer published")
 
 
 def _get_or_create_general_topic(db: Session, course_id: int) -> Topic:
@@ -113,6 +106,10 @@ def _serialize_set_summary(db: Session, qset: QuestionSet) -> QuestionSetTeacher
     sub_count = db.scalar(
         select(func.count(QuestionSetSubmission.id)).where(
             QuestionSetSubmission.question_set_id == qset.id,
+            QuestionSetSubmission.classroom_id == qset.course_id,
+            QuestionSetSubmission.student_id.in_(select(Enrollment.student_id).where(
+                Enrollment.course_id == qset.course_id, Enrollment.status == "approved"
+            )),
             QuestionSetSubmission.status == "submitted",
         )
     ) or 0
@@ -171,6 +168,7 @@ def _serialize_submission_result(
             )
         )
     return SubmissionResultOut(
+        classroom_id=submission.classroom_id,
         submission_id=submission.id,
         question_set_id=submission.question_set_id,
         question_set_title=submission.question_set.title,
@@ -202,6 +200,7 @@ def regenerate_class_code(
 ) -> dict:
     """Rotate a classroom's unique join code."""
     course = _get_owned_course(db, course_id, teacher.id)
+    require_classroom(db, course)
     new_code = generate_class_code()
     while db.scalar(select(Course.id).where(Course.class_code == new_code)):
         new_code = generate_class_code()
@@ -222,6 +221,7 @@ def list_classroom_enrollments(
 ) -> List[EnrollmentDetailOut]:
     """List pending, approved, or rejected enrollment requests for a teacher's classroom."""
     course = _get_owned_course(db, course_id, teacher.id)
+    require_classroom(db, course)
     stmt = (
         select(Enrollment)
         .where(Enrollment.course_id == course.id)
@@ -268,6 +268,7 @@ def review_enrollment_request(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Enrollment request not found"
         )
+    require_classroom(db, enr.course)
     if enr.course.teacher_id != teacher.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -304,7 +305,7 @@ def review_enrollment_request(
 )
 def list_teacher_question_sets(
     course_id: int,
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     db: Session = Depends(get_db),
 ) -> List[QuestionSetTeacherOut]:
     course = _get_owned_course(db, course_id, teacher.id)
@@ -327,7 +328,7 @@ def list_teacher_question_sets(
 def create_question_set(
     course_id: int,
     payload: QuestionSetCreate,
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     _csrf_ok: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> QuestionSetTeacherDetailOut:
@@ -351,7 +352,7 @@ def create_question_set(
 )
 def get_teacher_question_set_detail(
     set_id: int,
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     db: Session = Depends(get_db),
 ) -> QuestionSetTeacherDetailOut:
     qset = _get_owned_set(db, set_id, teacher.id)
@@ -365,7 +366,7 @@ def get_teacher_question_set_detail(
 def update_question_set(
     set_id: int,
     payload: QuestionSetUpdate,
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     _csrf_ok: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> QuestionSetTeacherDetailOut:
@@ -383,7 +384,7 @@ def update_question_set(
 def publish_question_set(
     set_id: int,
     payload: QuestionSetPublishRequest,
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     _csrf_ok: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> QuestionSetTeacherDetailOut:
@@ -406,7 +407,7 @@ def publish_question_set(
 def add_question_to_set(
     set_id: int,
     payload: QuestionSetItemCreate,
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     _csrf_ok: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> QuestionSetTeacherDetailOut:
@@ -485,7 +486,7 @@ def update_question_set_item(
     set_id: int,
     item_id: int,
     payload: QuestionSetItemUpdate,
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     _csrf_ok: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> QuestionSetTeacherDetailOut:
@@ -507,7 +508,7 @@ def update_question_set_item(
 def remove_question_set_item(
     set_id: int,
     item_id: int,
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     _csrf_ok: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> QuestionSetTeacherDetailOut:
@@ -547,6 +548,7 @@ def get_classroom_analytics(
     """Return enrolled students, attempted question sets, scores, and class metrics."""
     course = _get_owned_course(db, course_id, teacher.id)
 
+    require_classroom(db, course)
     approved_enrs = list(
         db.scalars(
             select(Enrollment)
@@ -564,28 +566,36 @@ def get_classroom_analytics(
     sets = list(
         db.scalars(
             select(QuestionSet)
-            .where(QuestionSet.course_id == course.id)
+            .where(visible_sets(course))
             .options(selectinload(QuestionSet.items))
             .order_by(QuestionSet.id.asc())
         ).all()
     )
-    set_ids = [s.id for s in sets]
-
-    submissions = (
-        list(
-            db.scalars(
-                select(QuestionSetSubmission)
-                .where(
-                    QuestionSetSubmission.question_set_id.in_(set_ids),
-                    QuestionSetSubmission.status == "submitted",
-                )
-                .options(selectinload(QuestionSetSubmission.question_set))
-                .order_by(QuestionSetSubmission.submitted_at.desc())
-            ).all()
-        )
-        if set_ids
-        else []
+    enrolled_ids = [e.student_id for e in approved_enrs]
+    submissions = list(db.scalars(
+        select(QuestionSetSubmission)
+        .where(QuestionSetSubmission.classroom_id == course.id,
+               QuestionSetSubmission.student_id.in_(enrolled_ids),
+               QuestionSetSubmission.status == "submitted")
+        .options(selectinload(QuestionSetSubmission.question_set))
+        .order_by(QuestionSetSubmission.submitted_at.desc())
+    ))
+    sessions = db.scalars(
+        select(QuizSession)
+        .where(QuizSession.classroom_id == course.id, QuizSession.student_id.in_(enrolled_ids))
+        .options(selectinload(QuizSession.attempts), selectinload(QuizSession.topic))
+        .order_by(QuizSession.started_at.desc())
     )
+    quizzes_by_student: dict[int, list[dict]] = {}
+    for session in sessions:
+        quizzes_by_student.setdefault(session.student_id, []).append({
+            "session_id": session.id,
+            "title": session.topic.title,
+            "status": session.status,
+            "correct": sum(a.is_correct for a in session.attempts),
+            "answered": len(session.attempts),
+            "date": session.completed_at or session.started_at,
+        })
 
     subs_by_student: dict[int, list[QuestionSetSubmission]] = {}
     for sub in submissions:
@@ -602,6 +612,7 @@ def get_classroom_analytics(
                 "student_id": enr.student_id,
                 "student_name": enr.student.full_name,
                 "student_email": enr.student.email,
+                "quizzes": quizzes_by_student.get(enr.student_id, []),
                 "sets_attempted": len({s.question_set_id for s in st_subs}),
                 "submissions_count": len(st_subs),
                 "total_marks_earned": round(marks_earned, 2),
@@ -634,6 +645,7 @@ def get_classroom_analytics(
         "question_sets_count": len(sets),
         "published_sets_count": sum(1 for s in sets if s.is_published),
         "total_submissions": len(submissions),
+        "total_quizzes": sum(map(len, quizzes_by_student.values())),
         "class_average_percentage": class_avg,
         "highest_percentage": round(max(all_pcts), 1) if all_pcts else None,
         "lowest_percentage": round(min(all_pcts), 1) if all_pcts else None,
@@ -655,38 +667,39 @@ def list_student_question_sets(
     student: User = Depends(require_role("student")),
     db: Session = Depends(get_db),
 ) -> List[QuestionSetStudentSummaryOut]:
-    """List published question sets for an approved classroom."""
+    """List open practice or assigned sets, each with its own progress."""
     course = db.get(Course, course_id)
     if not course:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Classroom not found")
-    _require_approved_enrollment(db, student.id, course.id)
+    classroom_id = practice_context(db, student.id, course, None)
 
     sets = list(
         db.scalars(
             select(QuestionSet)
-            .where(QuestionSet.course_id == course.id, QuestionSet.is_published.is_(True))
-            .options(selectinload(QuestionSet.items))
+            .where(visible_sets(course), QuestionSet.is_published.is_(True))
+            .options(selectinload(QuestionSet.items), selectinload(QuestionSet.course))
             .order_by(QuestionSet.id.asc())
         ).all()
     )
 
+    attempts: dict[int, list[QuestionSetSubmission]] = {}
+    for sub in db.scalars(
+        select(QuestionSetSubmission)
+        .where(QuestionSetSubmission.question_set_id.in_([s.id for s in sets]),
+               QuestionSetSubmission.student_id == student.id,
+               QuestionSetSubmission.classroom_id == classroom_id)
+        .order_by(QuestionSetSubmission.started_at.desc())
+    ):
+        attempts.setdefault(sub.question_set_id, []).append(sub)
     out: List[QuestionSetStudentSummaryOut] = []
     for qset in sets:
-        subs = list(
-            db.scalars(
-                select(QuestionSetSubmission)
-                .where(
-                    QuestionSetSubmission.question_set_id == qset.id,
-                    QuestionSetSubmission.student_id == student.id,
-                )
-                .order_by(QuestionSetSubmission.started_at.desc())
-            ).all()
-        )
+        subs = attempts.get(qset.id, [])
         submitted = [s for s in subs if s.status == "submitted"]
         best = max(submitted, key=lambda s: s.percentage) if submitted else None
         latest = subs[0] if subs else None
         out.append(
             QuestionSetStudentSummaryOut(
+                course_title=qset.course.title,
                 id=qset.id,
                 course_id=qset.course_id,
                 title=qset.title,
@@ -710,6 +723,7 @@ def list_student_question_sets(
 )
 def start_question_set_attempt(
     set_id: int,
+    classroom_id: int | None = Query(default=None, gt=0),
     student: User = Depends(require_role("student")),
     _csrf_ok: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
@@ -727,7 +741,7 @@ def start_question_set_attempt(
     )
     if not qset:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Question set not found")
-    _require_approved_enrollment(db, student.id, qset.course_id)
+    classroom_id = practice_context(db, student.id, qset.course, classroom_id, qset.id)
     if not qset.is_published:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -741,6 +755,7 @@ def start_question_set_attempt(
 
     total_marks = round(sum(float(item.marks) for item in qset.items), 2)
     submission = QuestionSetSubmission(
+        classroom_id=classroom_id,
         question_set_id=qset.id,
         student_id=student.id,
         total_marks_possible=total_marks,
@@ -765,6 +780,7 @@ def start_question_set_attempt(
         for item in qset.items
     ]
     return SubmissionStartOut(
+        classroom_id=submission.classroom_id,
         submission_id=submission.id,
         question_set_id=qset.id,
         question_set_title=qset.title,
@@ -815,6 +831,7 @@ def get_student_submission(
 
     if sub.status == "submitted":
         return _serialize_submission_result(db, sub)
+    _check_active_submission(db, sub)
 
     questions_out = [
         QuestionSetItemStudentOut(
@@ -829,6 +846,7 @@ def get_student_submission(
         for item in sub.question_set.items
     ]
     return SubmissionStartOut(
+        classroom_id=sub.classroom_id,
         submission_id=sub.id,
         question_set_id=sub.question_set_id,
         question_set_title=sub.question_set.title,
@@ -874,7 +892,7 @@ def submit_question_set_answers(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You cannot submit another student's attempt",
         )
-    _require_approved_enrollment(db, student.id, sub.question_set.course_id)
+    _check_active_submission(db, sub)
     if sub.status == "submitted":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

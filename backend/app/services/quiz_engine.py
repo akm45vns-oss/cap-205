@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ml.bkt import DEFAULT_P_L0, recommend_difficulty
+from app.models.assessment import QuestionSet, QuestionSetItem
 from app.models.quiz import Attempt, Question, StudentMastery
 
 DEFAULT_QUIZ_LENGTH = 5
@@ -23,6 +24,13 @@ DIFFICULTY_FALLBACK_ORDER = {
     "medium": ["medium", "easy", "hard"],
     "hard": ["hard", "medium", "easy"],
 }
+
+
+def available_for_practice():
+    """Allow bank questions and published material, excluding draft-only questions."""
+    links = select(QuestionSetItem.id).where(QuestionSetItem.question_id == Question.id)
+    published = links.join(QuestionSet).where(QuestionSet.is_published.is_(True))
+    return ~links.exists() | published.exists()
 
 
 def parse_assigned_question_ids(raw_json: str) -> List[int]:
@@ -73,7 +81,7 @@ def select_next_adaptive_question(
     target_diff = recommend_difficulty(mastery)
 
     all_topic_questions = list(
-        db.scalars(select(Question).where(Question.topic_id == topic_id)).all()
+        db.scalars(select(Question).where(Question.topic_id == topic_id, available_for_practice())).all()
     )
     available = [q for q in all_topic_questions if q.id not in excluded]
     if not available:

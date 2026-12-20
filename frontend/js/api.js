@@ -21,12 +21,13 @@ function getCookie(name) {
 // authentication, teacher rosters, question data or grading responses.
 const cacheable = new Set([
   "/student/courses",
+  "/student/classrooms",
   "/student/profile",
   "/student/progress",
   "/student/history",
   "/teacher/courses",
 ]);
-const cacheKey = "als:reads";
+const cacheKey = "als:reads:v2";
 let account = null;
 let generation = 0;
 const pending = new Map();
@@ -165,6 +166,7 @@ export const fetchStudentCourses = (query = "") => {
   const q = query ? `?q=${encodeURIComponent(query)}` : "";
   return apiRequest(`/student/courses${q}`);
 };
+export const fetchStudentClassrooms = () => apiRequest("/student/classrooms");
 export const enrollInCourse = (courseId) =>
   apiRequest(`/student/courses/${courseId}/request-enrollment`, { method: "POST" });
 export const joinClassroomByCode = (classCode) =>
@@ -175,8 +177,11 @@ export const joinClassroomByCode = (classCode) =>
 export const fetchStudentCourseDetail = (courseId) => apiRequest(`/student/courses/${courseId}`);
 export const fetchStudentQuestionSets = (courseId) =>
   apiRequest(`/student/courses/${courseId}/question-sets`);
-export const startQuestionSet = (setId) =>
-  apiRequest(`/student/question-sets/${setId}/start`, { method: "POST" });
+export const startQuestionSet = (setId, classroomId = null) =>
+  apiRequest(
+    `/student/question-sets/${setId}/start${classroomId ? "?classroom_id=" + classroomId : ""}`,
+    { method: "POST" },
+  );
 export const fetchSubmission = (submissionId) => apiRequest(`/student/submissions/${submissionId}`);
 export const submitQuestionSet = (submissionId, answers) =>
   apiRequest(`/student/submissions/${submissionId}/submit`, {
@@ -188,8 +193,11 @@ export const fetchStudentHistory = () => apiRequest("/student/history");
 export const fetchStudentProgress = () => apiRequest("/student/progress");
 
 /* Quiz Engine */
-export const startQuizSession = (topicId) =>
-  apiRequest("/quizzes/start", { method: "POST", body: JSON.stringify({ topic_id: topicId }) });
+export const startQuizSession = (topicId, classroomId = null) =>
+  apiRequest("/quizzes/start", {
+    method: "POST",
+    body: JSON.stringify({ topic_id: topicId, classroom_id: classroomId }),
+  });
 export const fetchQuizSession = (sessionId) => apiRequest(`/quizzes/${sessionId}`);
 export const submitQuizAnswer = (sessionId, payload) =>
   apiRequest(`/quizzes/${sessionId}/answer`, {
@@ -229,6 +237,12 @@ export const updateQuestion = (questionId, payload) =>
 export const deleteQuestion = (questionId) =>
   apiRequest(`/teacher/questions/${questionId}`, { method: "DELETE" });
 export const fetchTeacherStudents = () => apiRequest("/teacher/students");
+export const fetchAuthorTopics = () => apiRequest("/teacher/topics");
+export const fetchAssignments = (id) => apiRequest(`/teacher/classrooms/${id}/assignments`);
+export const setAssignment = (id, kind, item, assigned) =>
+  apiRequest(`/teacher/classrooms/${id}/assignments/${kind}/${item}`, {
+    method: assigned ? "PUT" : "DELETE",
+  });
 export const fetchTeacherAnalytics = () => apiRequest("/teacher/analytics");
 export const fetchTeacherRiskOverview = () => apiRequest("/teacher/risk-overview");
 export const predictOuladRisk = (features) =>

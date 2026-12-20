@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models.course import Course
+from app.models.course import Classroom, Course
 from app.models.quiz import Question
 from app.models.user import User
 from app.schemas.auth import AdminUsersSummary, UserOut, UserStatusUpdate
@@ -28,7 +28,7 @@ def list_users(
     student_count = sum(1 for u in users if u.role == "student")
     teacher_count = sum(1 for u in users if u.role == "teacher")
     admin_count = sum(1 for u in users if u.role == "admin")
-    total_courses = db.scalar(select(func.count(Course.id))) or 0
+    total_courses = db.scalar(select(func.count(Course.id)).where(Course.is_public.is_(True))) or 0
     total_questions = db.scalar(select(func.count(Question.id))) or 0
 
     return AdminUsersSummary(
@@ -37,6 +37,7 @@ def list_users(
         teacher_count=teacher_count,
         admin_count=admin_count,
         total_courses=total_courses,
+        total_classrooms=db.scalar(select(func.count(Classroom.id))) or 0,
         total_questions=total_questions,
         users=[UserOut.model_validate(u) for u in users],
     )
@@ -68,4 +69,3 @@ def update_user_status(
     db.commit()
     db.refresh(target_user)
     return UserOut.model_validate(target_user)
-

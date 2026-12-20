@@ -63,17 +63,18 @@
               <h1 id="course-heading"><span class="loading-line"></span></h1>
             </div>
             <div class="actions">
-              <span class="badge" id="teacher-class-code-badge">Class code</span
-              ><button class="btn btn-sm" id="copy-class-code-btn">
+              <span class="badge" id="teacher-class-code-badge" hidden></span
+              ><button class="btn btn-sm" id="copy-class-code-btn" hidden>
                 <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#copy" /></svg> Copy
               </button>
             </div>
           </header>
-          <div id="tabs" class="tabs" role="group" aria-label="Sections">
+          <div id="tabs" inert class="tabs" role="group" aria-label="Sections">
             <button aria-pressed="true" data-tab="sets">Question sets</button
+            ><button aria-pressed="false" data-tab="assignments">Assignments</button
             ><button aria-pressed="false" data-tab="requests">Enrollments</button
             ><button aria-pressed="false" data-tab="topics">Topics</button
-            ><button aria-pressed="false" data-tab="results">Results</button
+            ><button aria-pressed="false" data-tab="results">Performance</button
             ><button aria-pressed="false" data-tab="settings">Settings</button>
           </div>
           <div id="sets" class="stack">
@@ -228,6 +229,18 @@
               </div>
             </section>
           </div>
+          <section id="assignments" class="card" hidden>
+            <div class="card-header"><h2>Assign practice</h2></div>
+            <p class="muted">
+              Add a course with all its topics and published sets, or choose individual sets. Only work
+              started in this classroom counts toward class performance.
+            </p>
+            <div id="assignment-list">
+              <div class="skeleton rows" role="status" aria-label="Loading">
+                <div><i></i><i></i><i></i></div>
+              </div>
+            </div>
+          </section>
           <div id="requests" hidden>
             <section class="card">
               <div class="card-header">
@@ -323,7 +336,7 @@
           <div id="results" hidden>
             <section class="card">
               <div class="card-header">
-                <h2 class="card-title">Class results</h2>
+                <h2 class="card-title">Class performance</h2>
               </div>
               <div class="stats-grid" style="margin-bottom: 1rem">
                 <div class="stat-card">
@@ -352,16 +365,17 @@
                   <thead>
                     <tr>
                       <th>Student</th>
-                      <th>Sets Attempted</th>
-                      <th>Submissions</th>
-                      <th>Total Marks</th>
+                      <th>Sets tried</th>
+                      <th>Set attempts</th>
+                      <th>Set marks</th>
                       <th>Average %</th>
-                      <th>Latest Attempt</th>
+                      <th>Quiz attempts</th>
+                      <th>Activity</th>
                     </tr>
                   </thead>
                   <tbody id="cls-analytics-body">
                     <tr>
-                      <td colspan="6"><div class="loading-line" aria-label="Loading"></div></td>
+                      <td colspan="7"><div class="loading-line" aria-label="Loading"></div></td>
                     </tr>
                   </tbody>
                 </table>
@@ -371,11 +385,11 @@
           <div id="settings" hidden class="stack">
             <section class="card">
               <div class="card-header">
-                <h2 class="card-title">Classroom settings</h2>
+                <h2 class="card-title">Settings</h2>
               </div>
               <form id="edit-course-form" class="form-grid">
                 <div class="form-group-inline">
-                  <label for="edit-course-title" class="form-label-sm">Classroom Title</label>
+                  <label for="edit-course-title" class="form-label-sm">Title</label>
                   <input
                     id="edit-course-title"
                     type="text"

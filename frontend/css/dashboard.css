@@ -478,6 +478,40 @@ td p {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.open-course > .actions {
+  margin-top: auto;
+  padding-top: 12px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.open-course > .actions .btn {
+  font-size: 12px;
+  padding-inline: 9px;
+}
+.assignment {
+  padding-block: 12px;
+  border-bottom: var(--border);
+}
+.assignment:last-child {
+  border-bottom: 0;
+}
+.assignment details {
+  padding-left: clamp(0px, 4vw, 52px);
+}
+.assignment summary {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--accent);
+}
+.assignment details .status-row {
+  font-size: 13px;
+}
+.assignment .status-row > div {
+  overflow-wrap: anywhere;
+}
+#assignment-list {
+  margin-top: var(--space-3);
+}
 .course-card > .between:last-child {
   margin-top: auto;
   border-top: var(--border);

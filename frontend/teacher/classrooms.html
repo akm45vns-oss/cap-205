@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Classrooms · Teacher · Adaptive Learning System</title>
+    <link rel="icon" href="/assets/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/vendor/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/dashboard.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+  </head>
+  <body data-page="classrooms">
+    <div class="dashboard-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Workspace">
+        <div class="between">
+          <a class="brand" href="/" aria-label="Adaptive Learning System home"
+            ><img width="33" height="33" src="/assets/mark.svg" alt="" />Adaptive<span>Learning</span></a
+          ><button id="close-nav" class="icon-btn" aria-label="Close menu">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#x" /></svg>
+          </button>
+        </div>
+        <h3>Teacher workspace</h3>
+        <nav id="nav-items"></nav>
+        <nav id="nav-classes" aria-label="My classrooms"></nav>
+        <div class="account">
+          <div class="avatar" id="avatar"></div>
+          <div>
+            <strong id="account-name"></strong>
+            <p>Teacher</p>
+          </div>
+          <button type="button" id="logout-btn" aria-label="Sign out" title="Sign out" class="icon-btn">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#log-out" /></svg>
+          </button>
+        </div>
+      </aside>
+      <button id="shade" aria-label="Close menu" hidden></button>
+      <div class="dashboard-main">
+        <div class="crumb">
+          <button
+            class="icon-btn"
+            id="toggle-nav"
+            aria-label="Toggle navigation"
+            aria-controls="sidebar"
+          >
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#panel-left" /></svg>
+          </button>
+          <a href="/teacher/dashboard.html">Teacher</a
+          ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#chevron-right" /></svg
+          ><span>Classrooms</span>
+          <div class="date">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#calendar-days" /></svg
+            ><span id="today"></span>
+          </div>
+        </div>
+        <main class="dashboard-content">
+          <header class="page-heading">
+            <div>
+              <h1>Classrooms</h1>
+            </div>
+            <button class="btn primary" data-dialog="new-class">
+              <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#plus" /></svg>New
+              classroom
+            </button>
+          </header>
+          <section class="card">
+            <div class="card-header">
+              <h2>My classrooms</h2>
+              <div class="search">
+                <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#search" /></svg
+                ><input
+                  type="search"
+                  class="field"
+                  placeholder="Find a class"
+                  id="class-search"
+                  aria-label="Search classrooms"
+                />
+              </div>
+            </div>
+            <div id="teacher-courses-grid" class="class-list">
+              <div class="skeleton rows" role="status" aria-label="Loading">
+                <div><i></i><i></i><i></i></div>
+                <div><i></i><i></i><i></i></div>
+                <div><i></i><i></i><i></i></div>
+                <div><i></i><i></i><i></i></div>
+              </div>
+            </div>
+          </section>
+          <dialog id="new-class" aria-labelledby="new-class-label">
+            <div class="between">
+              <h2 id="new-class-label">New classroom</h2>
+              <button class="icon-btn" type="button" data-close aria-label="Close">
+                <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#x" /></svg>
+              </button>
+            </div>
+            <form id="create-course-form" class="form-grid">
+              <div class="form-group-inline">
+                <label for="course-title-input" class="form-label-sm">Classroom name</label>
+                <input
+                  id="course-title-input"
+                  type="text"
+                  class="form-control"
+                  placeholder="e.g. Java Batch 2026"
+                  required
+                  minlength="2"
+                />
+              </div>
+              <div class="form-group-inline">
+                <label for="course-desc-input" class="form-label-sm">Description</label>
+                <textarea
+                  id="course-desc-input"
+                  rows="2"
+                  class="form-control"
+                  placeholder="What will this class cover?"
+                ></textarea>
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary btn-sm">Create classroom</button>
+              </div>
+            </form>
+          </dialog>
+        </main>
+      </div>
+    </div>
+    <script type="module" src="/js/teacher.js"></script>
+  </body>
+</html>

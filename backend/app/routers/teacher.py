@@ -6,7 +6,7 @@ Teacher API routes (role='teacher'):
 - Enrolled students and basic quiz attempt results
 """
 
-from typing import List
+from typing import List, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
@@ -21,8 +21,12 @@ from app.ml.risk_predictor import (
     load_evaluation_summary,
     predict_oulad_risk,
 )
-from app.models.course import Course, Enrollment, Topic
-from app.models.quiz import Attempt, Question, QuestionOption, QuizSession, StudentMastery
+from app.models.assessment import QuestionSet
+from app.models.course import (
+    Classroom, ClassroomCourse, ClassroomQuestionSet, Course, Enrollment, Topic,
+)
+from app.services.classrooms import classroom_progress, require_classroom
+from app.models.quiz import Attempt, Question, QuestionOption, QuizSession
 from app.models.user import User
 from app.services.support_indicators import build_teacher_support_indicators
 from app.schemas.course import (
@@ -96,27 +100,31 @@ def _enrollment_counts(db: Session, course_id: int) -> tuple[int, int]:
 
 @router.get("/courses", response_model=List[CourseOut])
 def list_teacher_courses(
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     db: Session = Depends(get_db),
 ) -> List[CourseOut]:
     """List all classrooms/courses owned by the authenticated teacher."""
-    courses = list(
-        db.scalars(
-            select(Course).where(Course.teacher_id == teacher.id).order_by(Course.id.desc())
-        ).all()
+    def enrollments(state):
+        return select(func.count(Enrollment.id)).where(
+            Enrollment.course_id == Course.id, Enrollment.status == state
+        ).scalar_subquery()
+
+    topics = select(func.count(Topic.id)).where(Topic.course_id == Course.id).scalar_subquery()
+    rows = db.execute(
+        select(Course, topics, enrollments("approved"), enrollments("pending"))
+        .where(Course.teacher_id == teacher.id).order_by(Course.id.desc())
     )
     results: List[CourseOut] = []
-    for course in courses:
-        topic_count = db.scalar(
-            select(func.count(Topic.id)).where(Topic.course_id == course.id)
-        ) or 0
-        approved_count, pending_count = _enrollment_counts(db, course.id)
+    for course, topic_count, approved_count, pending_count in rows:
+        if course.is_public:
+            approved_count = pending_count = 0
         results.append(
             CourseOut(
                 id=course.id,
                 title=course.title,
                 description=course.description,
-                class_code=course.class_code,
+                is_public=course.is_public,
+                class_code="" if course.is_public else course.class_code,
                 teacher_id=course.teacher_id,
                 teacher_name=teacher.full_name,
                 created_at=course.created_at,
@@ -131,13 +139,15 @@ def list_teacher_courses(
 @router.post("/courses", response_model=CourseOut, status_code=status.HTTP_201_CREATED)
 def create_course(
     payload: CourseCreate,
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     _csrf_ok: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> CourseOut:
     """Create a new classroom/course owned by the authenticated teacher."""
     from app.models.course import generate_class_code
 
+    if teacher.role == "admin" and not payload.is_public:
+        raise HTTPException(403, "Only teachers can create classrooms")
     code = generate_class_code()
     while db.scalar(select(Course.id).where(Course.class_code == code)):
         code = generate_class_code()
@@ -146,6 +156,7 @@ def create_course(
         title=payload.title.strip(),
         description=payload.description.strip() if payload.description else None,
         class_code=code,
+        is_public=payload.is_public,
         teacher_id=teacher.id,
     )
     db.add(course)
@@ -155,7 +166,8 @@ def create_course(
         id=course.id,
         title=course.title,
         description=course.description,
-        class_code=course.class_code,
+        is_public=course.is_public,
+        class_code="" if course.is_public else course.class_code,
         teacher_id=course.teacher_id,
         teacher_name=teacher.full_name,
         created_at=course.created_at,
@@ -168,7 +180,7 @@ def create_course(
 @router.get("/courses/{course_id}", response_model=CourseDetailOut)
 def get_teacher_course_detail(
     course_id: int,
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     db: Session = Depends(get_db),
 ) -> CourseDetailOut:
     """Get details and topics for a classroom owned by the teacher."""
@@ -190,12 +202,13 @@ def get_teacher_course_detail(
                 question_count=q_count,
             )
         )
-    approved_count, pending_count = _enrollment_counts(db, course.id)
+    approved_count, pending_count = (0, 0) if course.is_public else _enrollment_counts(db, course.id)
     return CourseDetailOut(
         id=course.id,
         title=course.title,
         description=course.description,
-        class_code=course.class_code,
+        is_public=course.is_public,
+        class_code="" if course.is_public else course.class_code,
         teacher_id=course.teacher_id,
         teacher_name=teacher.full_name,
         created_at=course.created_at,
@@ -209,7 +222,7 @@ def get_teacher_course_detail(
 def update_course(
     course_id: int,
     payload: CourseUpdate,
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     _csrf_ok: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> CourseOut:
@@ -222,12 +235,13 @@ def update_course(
     topic_count = db.scalar(
         select(func.count(Topic.id)).where(Topic.course_id == course.id)
     ) or 0
-    approved_count, pending_count = _enrollment_counts(db, course.id)
+    approved_count, pending_count = (0, 0) if course.is_public else _enrollment_counts(db, course.id)
     return CourseOut(
         id=course.id,
         title=course.title,
         description=course.description,
-        class_code=course.class_code,
+        is_public=course.is_public,
+        class_code="" if course.is_public else course.class_code,
         teacher_id=course.teacher_id,
         teacher_name=teacher.full_name,
         created_at=course.created_at,
@@ -245,7 +259,7 @@ def update_course(
 def create_topic(
     course_id: int,
     payload: TopicCreate,
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     _csrf_ok: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> TopicOut:
@@ -279,7 +293,7 @@ def create_topic(
 def update_topic(
     topic_id: int,
     payload: TopicUpdate,
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     _csrf_ok: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> TopicOut:
@@ -306,11 +320,24 @@ def update_topic(
     )
 
 
+@router.get("/topics")
+def list_author_topics(
+    author: User = Depends(require_role("teacher", "admin")),
+    db: Session = Depends(get_db),
+) -> list[dict]:
+    """Question bank topics are independent of the classroom performance report."""
+    rows = db.execute(
+        select(Topic.id, Topic.title, Course.title.label("course_title"))
+        .join(Course).where(Course.teacher_id == author.id).order_by(Course.title, Topic.id)
+    )
+    return [dict(row) for row in rows.mappings()]
+
+
 @router.get("/questions", response_model=List[QuestionTeacherOut])
 def list_teacher_questions(
     course_id: int | None = Query(default=None),
     topic_id: int | None = Query(default=None),
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     db: Session = Depends(get_db),
 ) -> List[QuestionTeacherOut]:
     """List questions belonging to the teacher's courses."""
@@ -341,7 +368,7 @@ def list_teacher_questions(
 )
 def create_question(
     payload: QuestionCreate,
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     _csrf_ok: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> QuestionTeacherOut:
@@ -378,7 +405,7 @@ def create_question(
 def update_question(
     question_id: int,
     payload: QuestionUpdate,
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     _csrf_ok: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> QuestionTeacherOut:
@@ -422,7 +449,7 @@ def update_question(
 @router.delete("/questions/{question_id}")
 def delete_question(
     question_id: int,
-    teacher: User = Depends(require_role("teacher")),
+    teacher: User = Depends(require_role("teacher", "admin")),
     _csrf_ok: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> dict:
@@ -450,6 +477,73 @@ def delete_question(
     return {"message": "Question deleted successfully"}
 
 
+@router.get("/classrooms/{classroom_id}/assignments")
+def list_assignments(
+    classroom_id: int,
+    teacher: User = Depends(require_role("teacher")),
+    db: Session = Depends(get_db),
+) -> list[dict]:
+    """List public material without disclosing the author's question bank or answers."""
+    room = require_classroom(db, _get_owned_course(db, classroom_id, teacher.id))
+    courses = db.scalars(
+        select(Course).where(Course.is_public.is_(True))
+        .options(selectinload(Course.question_sets.and_(QuestionSet.is_published.is_(True))))
+        .order_by(Course.title)
+    )
+    linked = {c.id for c in room.courses}
+    individual = {s.id for s in room.question_sets}
+    return [
+        {
+            "id": c.id, "title": c.title, "assigned": c.id in linked,
+            "sets": [
+                {"id": s.id, "title": s.title, "assigned": s.id in individual}
+                for s in sorted(c.question_sets, key=lambda s: s.id)
+            ],
+        }
+        for c in courses
+    ]
+
+
+@router.put("/classrooms/{classroom_id}/assignments/{kind}/{item_id}")
+def assign_material(
+    classroom_id: int, kind: Literal["courses", "sets"], item_id: int,
+    teacher: User = Depends(require_role("teacher")),
+    _csrf_ok: None = Depends(verify_csrf),
+    db: Session = Depends(get_db),
+) -> dict:
+    require_classroom(db, _get_owned_course(db, classroom_id, teacher.id))
+    if kind == "courses":
+        source = db.get(Course, item_id)
+        if not source or not source.is_public:
+            raise HTTPException(404, "Public course not found")
+        link = ClassroomCourse(classroom_id=classroom_id, course_id=item_id)
+    else:
+        qset = db.get(QuestionSet, item_id)
+        if not qset or not qset.is_published or not qset.course.is_public:
+            raise HTTPException(404, "Published public set not found")
+        link = ClassroomQuestionSet(classroom_id=classroom_id, question_set_id=item_id)
+    db.merge(link)
+    db.commit()
+    return {"assigned": True}
+
+
+@router.delete("/classrooms/{classroom_id}/assignments/{kind}/{item_id}")
+def unassign_material(
+    classroom_id: int, kind: Literal["courses", "sets"], item_id: int,
+    teacher: User = Depends(require_role("teacher")),
+    _csrf_ok: None = Depends(verify_csrf),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Remove a link only. Historical work keeps its original scope."""
+    require_classroom(db, _get_owned_course(db, classroom_id, teacher.id))
+    model = ClassroomCourse if kind == "courses" else ClassroomQuestionSet
+    link = db.get(model, (classroom_id, item_id))
+    if link:
+        db.delete(link)
+        db.commit()
+    return {"assigned": False}
+
+
 @router.get("/students")
 def get_teacher_students_and_results(
     teacher: User = Depends(require_role("teacher")),
@@ -460,7 +554,7 @@ def get_teacher_students_and_results(
         db.scalars(
             select(Enrollment)
             .join(Course, Enrollment.course_id == Course.id)
-            .where(Course.teacher_id == teacher.id, Enrollment.status == "approved")
+            .where(Course.teacher_id == teacher.id, Course.is_public.is_(False), Enrollment.status == "approved")
             .options(selectinload(Enrollment.student), selectinload(Enrollment.course))
             .order_by(Enrollment.enrolled_at.desc())
         ).all()
@@ -481,12 +575,14 @@ def get_teacher_students_and_results(
     sessions = list(
         db.scalars(
             select(QuizSession)
-            .join(Topic, QuizSession.topic_id == Topic.id)
-            .join(Course, Topic.course_id == Course.id)
-            .where(Course.teacher_id == teacher.id)
+            .join(Course, QuizSession.classroom_id == Course.id)
+            .join(Enrollment, (Enrollment.course_id == Course.id) &
+                  (Enrollment.student_id == QuizSession.student_id))
+            .where(Course.teacher_id == teacher.id, Enrollment.status == "approved")
             .options(
                 selectinload(QuizSession.student),
-                selectinload(QuizSession.topic).selectinload(Topic.course),
+                selectinload(QuizSession.topic),
+                selectinload(QuizSession.classroom).selectinload(Classroom.content),
                 selectinload(QuizSession.attempts),
             )
             .order_by(QuizSession.started_at.desc())
@@ -503,7 +599,8 @@ def get_teacher_students_and_results(
                 "session_id": sess.id,
                 "student_name": sess.student.full_name,
                 "student_email": sess.student.email,
-                "course_title": sess.topic.course.title,
+                "course_title": sess.classroom.content.title,
+                "classroom_id": sess.classroom_id,
                 "topic_title": sess.topic.title,
                 "status": sess.status,
                 "correct_answers": correct_q,
@@ -531,7 +628,7 @@ def get_teacher_mastery_analytics(
     """
     courses = list(
         db.scalars(
-            select(Course).where(Course.teacher_id == teacher.id).order_by(Course.id.asc())
+            select(Course).where(Course.teacher_id == teacher.id, Course.is_public.is_(False)).order_by(Course.id.asc())
         ).all()
     )
     course_ids = [c.id for c in courses]
@@ -546,15 +643,7 @@ def get_teacher_mastery_analytics(
             "accuracy_percentage": None,
         }
 
-    topics = list(
-        db.scalars(
-            select(Topic)
-            .where(Topic.course_id.in_(course_ids))
-            .options(selectinload(Topic.course))
-            .order_by(Topic.course_id.asc(), Topic.id.asc())
-        ).all()
-    )
-    topic_ids = [t.id for t in topics]
+    topics, mastery_map = classroom_progress(db, courses)
 
     enrollments = list(
         db.scalars(
@@ -568,17 +657,6 @@ def get_teacher_mastery_analytics(
     for enr in enrollments:
         students_by_id[enr.student_id] = enr.student
         enrolled_courses_by_student.setdefault(enr.student_id, set()).add(enr.course_id)
-
-    mastery_rows = (
-        list(
-            db.scalars(
-                select(StudentMastery).where(StudentMastery.topic_id.in_(topic_ids))
-            ).all()
-        )
-        if topic_ids
-        else []
-    )
-    mastery_map = {(m.student_id, m.topic_id): m for m in mastery_rows}
 
     total_attempts = 0
     total_correct = 0
@@ -596,7 +674,7 @@ def get_teacher_mastery_analytics(
                 cells.append({"topic_id": topic.id, "mastery_probability": None, "attempts": 0})
                 continue
 
-            sm = mastery_map.get((student_id, topic.id))
+            sm = mastery_map.get((student_id, topic.course_id, topic.id))
             if sm and sm.total_attempts > 0:
                 m_val = round(sm.mastery_probability, 4)
                 cells.append(
@@ -653,8 +731,8 @@ def get_teacher_mastery_analytics(
     for topic in topics:
         t_rows = [
             m
-            for (sid, tid), m in mastery_map.items()
-            if tid == topic.id and m.total_attempts > 0 and sid in students_by_id
+            for (sid, room_id, tid), m in mastery_map.items()
+            if room_id == topic.course_id and tid == topic.id and m.total_attempts > 0 and sid in students_by_id
         ]
         t_attempts = sum(m.total_attempts for m in t_rows)
         t_correct = sum(m.correct_attempts for m in t_rows)
@@ -743,4 +821,3 @@ def predict_oulad_student_risk(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(exc),
         ) from exc
-

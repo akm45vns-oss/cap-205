@@ -18,6 +18,7 @@ from app.ml.bkt import (
     DIFFICULTY_THRESHOLD_MEDIUM,
     recommend_difficulty,
 )
+from app.services.quiz_engine import available_for_practice
 from app.models.course import Course, Enrollment, Topic
 from app.models.quiz import Question, StudentMastery
 
@@ -35,8 +36,7 @@ def build_student_recommendations(db: Session, student_id: int) -> List[dict]:
             )
         ).all()
     )
-    if not enrolled_course_ids:
-        return []
+    enrolled_course_ids.extend(db.scalars(select(Course.id).where(Course.is_public.is_(True))))
 
     topics = list(
         db.scalars(
@@ -55,10 +55,12 @@ def build_student_recommendations(db: Session, student_id: int) -> List[dict]:
     mastery_by_topic = {m.topic_id: m for m in mastery_rows}
 
     items: List[dict] = []
+    question_counts = dict(db.execute(
+        select(Question.topic_id, func.count(Question.id))
+        .where(Question.topic_id.in_([t.id for t in topics]), available_for_practice()).group_by(Question.topic_id)
+    ).all())
     for topic in topics:
-        q_count = db.scalar(
-            select(func.count(Question.id)).where(Question.topic_id == topic.id)
-        ) or 0
+        q_count = question_counts.get(topic.id, 0)
         if q_count == 0:
             continue
 
@@ -120,4 +122,3 @@ def build_student_recommendations(db: Session, student_id: int) -> List[dict]:
         )
     )
     return items
-

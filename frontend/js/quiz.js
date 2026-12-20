@@ -7,7 +7,11 @@ async function active(sessionId) {
   function display(state) {
     if (state.status === "completed" || !state.current_question) return final();
     const q = state.current_question;
-    setTitle(state.topic_title, state.course_title, state.course_id);
+    setTitle(
+      state.topic_title,
+      state.classroom_id ? "Classroom practice" : state.course_title,
+      state.classroom_id ?? state.course_id,
+    );
     let selected;
     question({
       q,
@@ -159,7 +163,7 @@ async function loadQuizResults(sessionId) {
       practiceAgainBtn.disabled = true;
       practiceAgainBtn.textContent = "Starting...";
       try {
-        const nextSess = await startQuizSession(res.topic_id);
+        const nextSess = await startQuizSession(res.topic_id, res.classroom_id);
         window.location.href = `/student/quiz.html?session_id=${nextSess.session_id}`;
       } catch (err) {
         practiceAgainBtn.disabled = false;

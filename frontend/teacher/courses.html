@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Classrooms · Teacher · Adaptive Learning System</title>
+    <title>Courses · Teacher · Adaptive Learning System</title>
     <link rel="icon" href="/assets/mark.svg" type="image/svg+xml" />
     <link rel="preload" href="/assets/vendor/inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/css/style.css" />
@@ -22,7 +22,7 @@
         </div>
         <h3>Teacher workspace</h3>
         <nav id="nav-items"></nav>
-        <nav id="nav-classes" aria-label="My classrooms"></nav>
+        <nav id="nav-classes" aria-label="My courses"></nav>
         <div class="account">
           <div class="avatar" id="avatar"></div>
           <div>
@@ -47,7 +47,7 @@
           </button>
           <a href="/teacher/dashboard.html">Teacher</a
           ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#chevron-right" /></svg
-          ><span>Classrooms</span>
+          ><span>Courses</span>
           <div class="date">
             <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#calendar-days" /></svg
             ><span id="today"></span>
@@ -56,24 +56,24 @@
         <main class="dashboard-content">
           <header class="page-heading">
             <div>
-              <h1>Classrooms</h1>
+              <h1>Courses</h1>
+              <p>Open practice for all students. Only published sets appear in the catalog.</p>
             </div>
             <button class="btn primary" data-dialog="new-class">
-              <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#plus" /></svg>New
-              classroom
+              <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#plus" /></svg>New course
             </button>
           </header>
           <section class="card">
             <div class="card-header">
-              <h2>My classrooms</h2>
+              <h2>My courses</h2>
               <div class="search">
                 <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#search" /></svg
                 ><input
                   type="search"
                   class="field"
-                  placeholder="Find a class"
+                  placeholder="Find a course"
                   id="class-search"
-                  aria-label="Search classrooms"
+                  aria-label="Search courses"
                 />
               </div>
             </div>
@@ -88,14 +88,15 @@
           </section>
           <dialog id="new-class" aria-labelledby="new-class-label">
             <div class="between">
-              <h2 id="new-class-label">New classroom</h2>
+              <h2 id="new-class-label">New course</h2>
               <button class="icon-btn" type="button" data-close aria-label="Close">
                 <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#x" /></svg>
               </button>
             </div>
             <form id="create-course-form" class="form-grid">
+              <p>Students will see this course as soon as you create it.</p>
               <div class="form-group-inline">
-                <label for="course-title-input" class="form-label-sm">Classroom name</label>
+                <label for="course-title-input" class="form-label-sm">Course name</label>
                 <input
                   id="course-title-input"
                   type="text"
@@ -115,7 +116,7 @@
                 ></textarea>
               </div>
               <div>
-                <button type="submit" class="btn btn-primary btn-sm">Create classroom</button>
+                <button type="submit" class="btn btn-primary btn-sm">Create course</button>
               </div>
             </form>
           </dialog>

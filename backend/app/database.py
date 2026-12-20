@@ -5,7 +5,7 @@ and database initialization / health check utilities.
 
 from typing import Generator, Tuple
 
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -212,6 +212,58 @@ def _migrate_sqlite_classroom_upgrade() -> None:
             )
 
 
+def _migrate_practice_catalog(conn) -> None:
+    """Upgrade existing installations in place without changing content or enrollment IDs."""
+    inspector = inspect(conn)
+
+    def has_column(table, name):
+        return any(col["name"] == name for col in inspector.get_columns(table))
+
+    if not has_column("courses", "is_public"):
+        conn.execute(text("ALTER TABLE courses ADD COLUMN is_public BOOLEAN NOT NULL DEFAULT FALSE"))
+
+    # Only the seeder's own records identify syllabus subjects. Never infer
+    # public visibility from titles, account IDs or missing enrollments.
+    if inspector.has_table("syllabus_seed_state"):
+        conn.execute(text("""
+            UPDATE courses SET is_public = TRUE WHERE NOT is_public
+            AND id IN (SELECT course_id FROM syllabus_seed_state WHERE unit_key = '__meta__')
+            AND NOT EXISTS (SELECT 1 FROM classrooms WHERE classrooms.id = courses.id)
+        """))
+    conn.execute(text("""
+        INSERT INTO classrooms (id)
+        SELECT id FROM courses WHERE NOT is_public
+        AND NOT EXISTS (SELECT 1 FROM classrooms WHERE classrooms.id = courses.id)
+    """))
+
+    for table, source, key in (
+        ("quiz_sessions", "topics", "topic_id"),
+        ("question_set_submissions", "question_sets", "question_set_id"),
+    ):
+        if not has_column(table, "classroom_id"):
+            conn.execute(text(
+                f"ALTER TABLE {table} ADD COLUMN classroom_id INTEGER "
+                "REFERENCES classrooms(id) ON DELETE RESTRICT"
+            ))
+            # Run only when adding the column. A later NULL is intentional self-study.
+            conn.execute(text(f"""
+                UPDATE {table} SET classroom_id = (
+                    SELECT c.id FROM {source} s JOIN classrooms c ON c.id = s.course_id
+                    WHERE s.id = {table}.{key}
+                )
+            """))
+            conn.execute(text(
+                f"CREATE INDEX IF NOT EXISTS ix_{table}_classroom_id ON {table}(classroom_id)"
+            ))
+
+    if conn.dialect.name == "postgresql":
+        for table in ("classrooms", "classroom_courses", "classroom_question_sets"):
+            conn.execute(text(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY"))
+            for role in ("anon", "authenticated"):
+                if conn.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = :role"), {"role": role}):
+                    conn.execute(text(f"REVOKE ALL ON TABLE {table} FROM {role}"))
+
+
 def init_db() -> None:
     """
     Import all ORM models and create tables if they do not exist.
@@ -219,9 +271,16 @@ def init_db() -> None:
     """
     from app.models import assessment, course, quiz, user  # noqa: F401
 
-    Base.metadata.create_all(bind=engine)
-    _migrate_sqlite_phase4()
-    _migrate_sqlite_classroom_upgrade()
+    if is_sqlite:
+        Base.metadata.create_all(bind=engine)
+        _migrate_sqlite_phase4()
+        _migrate_sqlite_classroom_upgrade()
+    with engine.begin() as conn:
+        if not is_sqlite:
+            # Keep schema creation, permissions and migration in one PostgreSQL transaction.
+            conn.execute(text("SELECT pg_advisory_xact_lock(205001)"))
+            Base.metadata.create_all(bind=conn)
+        _migrate_practice_catalog(conn)
 
 
 def get_db() -> Generator[Session, None, None]:

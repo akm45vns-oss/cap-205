@@ -102,12 +102,14 @@ class QuestionStudentOut(BaseModel):
 class QuizStartRequest(BaseModel):
     """Request to start a quiz session for a topic."""
 
+    classroom_id: int | None = Field(default=None, gt=0)
     topic_id: int
 
 
 class QuizSessionStateOut(BaseModel):
     """Current state of an active or completed quiz session."""
 
+    classroom_id: int | None = Field(default=None, gt=0)
     session_id: int
     topic_id: int
     topic_title: str
@@ -166,6 +168,7 @@ class AttemptResultItemOut(BaseModel):
 class QuizResultOut(BaseModel):
     """Summary and breakdown of a completed quiz session."""
 
+    classroom_id: int | None = Field(default=None, gt=0)
     session_id: int
     topic_id: int
     topic_title: str
@@ -187,6 +190,7 @@ class QuizResultOut(BaseModel):
 class QuizHistoryItemOut(BaseModel):
     """Row in a student's quiz history list."""
 
+    classroom_id: int | None = Field(default=None, gt=0)
     session_id: int
     course_title: str
     topic_title: str
@@ -196,4 +200,3 @@ class QuizHistoryItemOut(BaseModel):
     score_percentage: float
     started_at: datetime
     completed_at: datetime | None
-

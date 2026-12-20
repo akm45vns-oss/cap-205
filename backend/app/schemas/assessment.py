@@ -115,7 +115,9 @@ class QuestionSetTeacherDetailOut(QuestionSetTeacherOut):
 
 
 class QuestionSetStudentSummaryOut(BaseModel):
-    """Student view of a published question set inside an approved classroom."""
+    """An available set with progress for just the current practice context."""
+
+    course_title: str
 
     id: int
     course_id: int
@@ -143,6 +145,7 @@ class QuestionSetItemStudentOut(BaseModel):
 class SubmissionStartOut(BaseModel):
     """Active question set submission sent to the student."""
 
+    classroom_id: int | None = Field(default=None, gt=0)
     submission_id: int
     question_set_id: int
     question_set_title: str
@@ -183,6 +186,7 @@ class GradedAnswerOut(BaseModel):
 class SubmissionResultOut(BaseModel):
     """Server-graded submission result and marks breakdown."""
 
+    classroom_id: int | None = Field(default=None, gt=0)
     submission_id: int
     question_set_id: int
     question_set_title: str
@@ -202,6 +206,7 @@ class SubmissionResultOut(BaseModel):
 class ProfileSubmissionItemOut(BaseModel):
     """Unified attempt entry displayed on the student profile marks history."""
 
+    classroom_id: int | None = Field(default=None, gt=0)
     kind: Literal["question_set", "adaptive_quiz"]
     record_id: int
     course_title: str

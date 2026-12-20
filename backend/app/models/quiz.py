@@ -5,6 +5,7 @@ Question, QuestionOption, QuizSession, and Attempt ORM models.
 from datetime import datetime, timezone
 
 from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -60,6 +61,11 @@ class QuizSession(Base):
 
     __tablename__ = "quiz_sessions"
 
+    classroom_id: Mapped[int | None] = mapped_column(
+        ForeignKey("classrooms.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    classroom = relationship("Classroom")
+
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     student_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
@@ -114,6 +120,7 @@ class Attempt(Base):
         DateTime(timezone=True), nullable=False, default=utc_now
     )
 
+    classroom_id = association_proxy("quiz_session", "classroom_id")
     quiz_session = relationship("QuizSession", back_populates="attempts")
     question = relationship("Question")
     selected_option = relationship("QuestionOption")
@@ -143,4 +150,3 @@ class StudentMastery(Base):
 
     student = relationship("User")
     topic = relationship("Topic")
-

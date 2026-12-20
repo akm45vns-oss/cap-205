@@ -3,6 +3,8 @@ import {
   createQuestionSet,
   createTopic,
   fetchClassroomAnalytics,
+  fetchAssignments,
+  setAssignment,
   fetchClassroomEnrollments,
   fetchTeacherCourseDetail,
   fetchTeacherQuestionSetDetail,
@@ -15,7 +17,19 @@ import {
   updateTeacherCourse,
   updateTopic,
 } from "./api.js";
-import { $, param, esc, date, toast, showError, tabs, icon, empty, editDialog } from "./ui.js";
+import {
+  $,
+  param,
+  esc,
+  date,
+  toast,
+  showError,
+  tabs,
+  icon,
+  detailNav,
+  empty,
+  editDialog,
+} from "./ui.js";
 function showMsg(id, message) {
   toast(message, message.startsWith("Error:"));
 }
@@ -24,6 +38,7 @@ export async function classroom() {
   const courseId = Number(param("id"));
   if (!courseId) return location.replace("courses.html");
   const cached = new Set();
+  let open = false;
 
   let currentClassCode = "",
     activeSetId = null;
@@ -31,13 +46,25 @@ export async function classroom() {
   saveForm.inert = true;
   const loadDetail = async () => {
     const detail = await fetchTeacherCourseDetail(courseId);
+    open = detail.is_public;
+    detailNav(detail);
     currentClassCode = detail.class_code || "";
+    if (open) {
+      for (const key of ["assignments", "requests", "results"]) {
+        document.querySelector(`[data-tab="${key}"]`)?.remove();
+        $(key).hidden = true;
+      }
+      $("regen-class-code-btn").closest("section").hidden = true;
+    }
     saveForm.inert = false;
     document.getElementById("course-heading").textContent = detail.title;
     document.getElementById("edit-course-title").value = detail.title;
     document.getElementById("edit-course-desc").value = detail.description || "";
+    $("tabs").inert = false;
+    $("copy-class-code-btn").hidden = open;
     const codeBadge = document.getElementById("teacher-class-code-badge");
-    if (codeBadge) codeBadge.textContent = `Code: ${currentClassCode || "—"}`;
+    codeBadge.hidden = false;
+    if (codeBadge) codeBadge.textContent = open ? "Open practice" : `Code: ${currentClassCode || "—"}`;
 
     const tbody = document.getElementById("topics-table-body");
     tbody.textContent = "";
@@ -124,7 +151,7 @@ export async function classroom() {
     if (data.students.length === 0) {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
-      td.colSpan = 6;
+      td.colSpan = 7;
       td.textContent = "No approved students yet.";
       tr.appendChild(td);
       body.appendChild(tr);
@@ -144,13 +171,34 @@ export async function classroom() {
       const c5 = document.createElement("td");
       c5.textContent = st.average_percentage !== null ? `${st.average_percentage}%` : "—";
       const c6 = document.createElement("td");
-      if (st.submissions.length > 0) {
-        const latest = st.submissions[0];
-        c6.textContent = `${latest.question_set_title}: ${latest.marks_obtained}/${latest.total_marks_possible} (${latest.percentage}%)`;
-      } else {
-        c6.textContent = "No attempts";
-      }
-      tr.append(c1, c2, c3, c4, c5, c6);
+      c6.textContent = String(st.quizzes.length);
+      const log = document.createElement("td");
+      const activity = [
+        ...st.submissions.map((s) => ({
+          title: s.question_set_title,
+          score: `${s.marks_obtained}/${s.total_marks_possible} marks`,
+          date: s.submitted_at,
+        })),
+        ...st.quizzes.map((q) => ({
+          title: q.title,
+          score: `${q.correct}/${q.answered} correct${q.status === "completed" ? "" : " · In progress"}`,
+          date: q.date,
+        })),
+      ].sort((a, b) => new Date(b.date) - new Date(a.date));
+      log.innerHTML = activity.length
+        ? `<button class="btn btn-sm" type="button">View attempts</button>`
+        : "No attempts";
+      if (activity.length)
+        log.querySelector("button").onclick = () => {
+          const dialog = document.createElement("dialog");
+          dialog.setAttribute("aria-label", "Student attempts");
+          dialog.innerHTML = `<div class="between"><h2>${esc(st.student_name)}</h2><button type="button" class="icon-btn" data-close aria-label="Close">${icon("x")}</button></div>
+        ${activity.map((item) => `<div class="status-row"><div><strong>${esc(item.title)}</strong><p>${date(item.date)} · ${esc(item.score)}</p></div></div>`).join("")}`;
+          document.body.appendChild(dialog);
+          dialog.onclose = () => dialog.remove();
+          dialog.showModal();
+        };
+      tr.append(c1, c2, c3, c4, c5, c6, log);
       body.appendChild(tr);
     });
   };
@@ -325,7 +373,7 @@ export async function classroom() {
       sets
         .map(
           (q) => `<div class="status-row"><span class="tile">${icon("file-text")}</span>
-     <div><strong>${esc(q.title)}</strong><p>${q.question_count} questions · ${q.total_marks} marks · ${q.submission_count} submissions</p></div>
+     <div><strong>${esc(q.title)}</strong><p>${q.question_count} questions · ${q.total_marks} marks${open ? "" : ` · ${q.submission_count} submissions`}</p></div>
      <div class="card-actions"><span class="badge ${q.is_published ? "badge-success" : ""}">${q.is_published ? "Published" : "Draft"}</span>
      <button class="btn btn-sm" data-manage="${q.id}">Edit set</button></div></div>`,
         )
@@ -350,7 +398,69 @@ export async function classroom() {
     $("new-set").open = true;
     $("qset-title-input").focus({ preventScroll: true });
   }
-  const loaders = { sets: loadQuestionSets, requests: loadEnrollments, results: loadAnalytics };
+  async function loadAssignments() {
+    const list = $("assignment-list");
+    const courses = await fetchAssignments(courseId);
+    function toggle(item, kind) {
+      const label = item.assigned ? "Remove" : kind === "courses" ? "Assign course" : "Assign set";
+      return `<button class="btn btn-sm" data-kind="${kind}" data-item="${item.id}" aria-label="${label} · ${esc(item.title)}">${icon(item.assigned ? "x" : "plus")}${label}</button>`;
+    }
+    function render(c) {
+      const linked = c.sets.filter((s) => s.assigned).length;
+      return `<div class="status-row">
+        <span class="tile">${icon("book-open")}</span>
+        <div><h3>${esc(c.title)}</h3><p>${c.assigned ? "All topics and published sets assigned" : `${linked} of ${c.sets.length} sets assigned`}</p></div>
+        <div class="actions">${toggle(c, "courses")}</div>
+      </div>
+      ${
+        c.sets.length
+          ? `<details><summary>Question sets (${c.sets.length})</summary>
+      ${c.sets.map((s) => `<div class="status-row"><div>${esc(s.title)}</div>${c.assigned && !s.assigned ? '<span class="muted small">Included</span>' : toggle(s, "sets")}</div>`).join("")}
+      </details>`
+          : ""
+      }`;
+    }
+    list.innerHTML =
+      courses
+        .map((c) => `<article class="assignment" data-source="${c.id}">${render(c)}</article>`)
+        .join("") || empty("No public courses yet", "You can create a custom set in Question sets.");
+    list.onclick = async (e) => {
+      const btn = e.target.closest("[data-kind]");
+      if (!btn) return;
+      const row = btn.closest("article");
+      const course = courses.find((c) => c.id === Number(row.dataset.source));
+      const kind = btn.dataset.kind;
+      const item =
+        kind === "courses" ? course : course.sets.find((s) => s.id === Number(btn.dataset.item));
+      const expanded = row.querySelector("details")?.open;
+      row.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      try {
+        const updated = await setAssignment(courseId, kind, item.id, !item.assigned);
+        item.assigned = updated.assigned;
+        cached.delete("results");
+        row.innerHTML = render(course);
+        if (expanded) row.querySelector("details").open = true;
+        row
+          .querySelector(`[data-kind="${kind}"][data-item="${item.id}"]`)
+          ?.focus({ preventScroll: true });
+        toast(
+          updated.assigned
+            ? "Assigned to this classroom."
+            : "Assignment removed. Previous results are saved.",
+        );
+      } catch (err) {
+        row.querySelectorAll("button").forEach((b) => (b.disabled = false));
+        showError(err);
+      }
+    };
+  }
+  await loadDetail();
+  const loaders = {
+    assignments: loadAssignments,
+    sets: loadQuestionSets,
+    requests: loadEnrollments,
+    results: loadAnalytics,
+  };
   tabs("tabs", (name) => {
     if (!loaders[name] || cached.has(name)) return;
     cached.add(name);
@@ -480,7 +590,7 @@ export async function classroom() {
         title: document.getElementById("edit-course-title").value.trim(),
         description: document.getElementById("edit-course-desc").value.trim(),
       });
-      showMsg("course-detail-feedback", "Classroom updated.");
+      showMsg("course-detail-feedback", open ? "Course updated." : "Classroom updated.");
       await loadDetail();
     } catch (err) {
       showMsg("course-detail-feedback", `Error: ${err.message}`);
@@ -509,5 +619,4 @@ export async function classroom() {
       submit.disabled = false;
     }
   });
-  await loadDetail();
 }

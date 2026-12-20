@@ -75,6 +75,7 @@ class AdminUsersSummary(BaseModel):
     teacher_count: int
     admin_count: int
     total_courses: int = 0
+    total_classrooms: int = 0
     total_questions: int = 0
     users: List[UserOut]
 

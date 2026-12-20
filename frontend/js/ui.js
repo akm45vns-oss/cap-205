@@ -79,26 +79,45 @@ export function tabs(id, select) {
 const routes = {
   student: [
     ["dashboard", "Dashboard", "layout-dashboard"],
-    ["courses", "Classrooms", "book-open"],
+    ["courses", "Courses", "book-open"],
+    ["classrooms", "Classrooms", "graduation-cap"],
     ["history", "Quiz history", "history"],
     ["profile", "Profile & marks", "award"],
   ],
   teacher: [
     ["dashboard", "Dashboard", "layout-dashboard"],
-    ["courses", "Classrooms", "book-open"],
+    ["courses", "Courses", "book-open"],
+    ["classrooms", "Classrooms", "graduation-cap"],
     ["questions", "Question bank", "clipboard-list"],
     ["students", "Students & results", "users-round"],
     ["risk-alerts", "Learning support", "activity"],
   ],
-  admin: [["dashboard", "User accounts", "users-round"]],
+  admin: [
+    ["dashboard", "User accounts", "users-round"],
+    ["courses", "Courses", "book-open"],
+    ["questions", "Question bank", "clipboard-list"],
+  ],
 };
+export function detailNav(course) {
+  const key = course.is_public ? "courses" : "classrooms";
+  const label = course.is_public ? "Course" : "Classroom";
+  document.title = course.title + " · Adaptive Learning System";
+  document.querySelector(".crumb > span").textContent = label;
+  const back = document.querySelector(".page-heading .back");
+  back.href = key + ".html";
+  back.innerHTML = icon("arrow-left") + label + "s";
+  document.querySelectorAll("#nav-items a").forEach((a) => {
+    if (a.pathname.endsWith("/" + key + ".html")) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+}
 function setupNav(role, page) {
   const nav = $("sidebar");
   const active = page === "course" ? "courses" : page === "results" ? "history" : page;
   $("nav-items").innerHTML = routes[role]
     .map(
       ([key, label, glyph]) =>
-        `<a href="/${role}/${key}.html" ${key === active ? 'aria-current="page"' : ""}>${icon(glyph)}${label}</a>`,
+        `<a href="/${role === "admin" && key !== "dashboard" ? "teacher" : role}/${key}.html" ${key === active ? 'aria-current="page"' : ""}>${icon(glyph)}${label}</a>`,
     )
     .join("");
   $("today").textContent = new Date().toLocaleDateString(undefined, {
@@ -180,8 +199,9 @@ function labelRows() {
 }
 export async function workspace(role, load) {
   const page = document.body.dataset.page;
+  const sharedAuthorPage = role === "teacher" && ["courses", "course", "questions"].includes(page);
   if ($("sidebar")) {
-    setupNav(role, page);
+    if (!sharedAuthorPage) setupNav(role, page);
     labelRows();
   }
   document.addEventListener("click", (e) => {
@@ -194,6 +214,16 @@ export async function workspace(role, load) {
   });
   try {
     const user = await fetchCurrentUser();
+    if (sharedAuthorPage && user.role === "admin") {
+      role = "admin";
+      document.querySelector("#sidebar h3").textContent = "Admin workspace";
+      document.querySelector(".account p").textContent = "Admin";
+      const home = document.querySelector(".crumb > a");
+      home.href = "/admin/dashboard.html";
+      home.textContent = "Admin";
+      document.title = document.title.replace("Teacher", "Admin");
+    }
+    if (sharedAuthorPage) setupNav(role, page);
     if (user.role !== role) return location.replace("/" + user.role + "/dashboard.html");
     if ($("account-name")) {
       $("account-name").textContent = user.full_name;

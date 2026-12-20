@@ -8,12 +8,13 @@ scoped strictly to the authenticated teacher's courses.
 Important: These are rule-based platform indicators, NOT OULAD ML dropout predictions.
 """
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.ml.bkt import DIFFICULTY_THRESHOLD_MEDIUM
-from app.models.course import Course, Enrollment, Topic
-from app.models.quiz import Attempt, StudentMastery
+from app.models.course import Course, Enrollment
+from app.services.classrooms import classroom_progress
+from app.models.quiz import Attempt, QuizSession
 from app.models.user import User
 
 MIN_ATTEMPTS_FOR_SUPPORT = 3
@@ -26,21 +27,14 @@ def build_teacher_support_indicators(db: Session, teacher_id: int) -> list[dict]
     """
     courses = list(
         db.scalars(
-            select(Course).where(Course.teacher_id == teacher_id).order_by(Course.id.asc())
+            select(Course).where(Course.teacher_id == teacher_id, Course.is_public.is_(False)).order_by(Course.id.asc())
         ).all()
     )
     if not courses:
         return []
 
     course_ids = [c.id for c in courses]
-    topics = list(
-        db.scalars(
-            select(Topic)
-            .where(Topic.course_id.in_(course_ids))
-            .options(selectinload(Topic.course))
-        ).all()
-    )
-    topic_ids = [t.id for t in topics]
+    topics, mastery_by_key = classroom_progress(db, courses)
 
     enrollments = list(
         db.scalars(
@@ -59,35 +53,15 @@ def build_teacher_support_indicators(db: Session, teacher_id: int) -> list[dict]
         students_by_id[enr.student_id] = enr.student
         enrolled_courses_by_student.setdefault(enr.student_id, set()).add(enr.course_id)
 
-    mastery_rows = (
-        list(
-            db.scalars(
-                select(StudentMastery).where(StudentMastery.topic_id.in_(topic_ids))
-            ).all()
-        )
-        if topic_ids
-        else []
+    recent = db.execute(
+        select(QuizSession.student_id, func.max(Attempt.attempted_at))
+        .join(Attempt, Attempt.quiz_session_id == QuizSession.id)
+        .join(Enrollment, (Enrollment.student_id == QuizSession.student_id)
+              & (Enrollment.course_id == QuizSession.classroom_id))
+        .where(QuizSession.classroom_id.in_(course_ids), Enrollment.status == "approved")
+        .group_by(QuizSession.student_id)
     )
-    mastery_by_key = {(m.student_id, m.topic_id): m for m in mastery_rows}
-
-    from app.models.quiz import Question
-
-    teacher_attempts = (
-        list(
-            db.scalars(
-                select(Attempt)
-                .join(Question, Attempt.question_id == Question.id)
-                .where(Question.topic_id.in_(topic_ids))
-                .order_by(Attempt.attempted_at.desc())
-            ).all()
-        )
-        if topic_ids
-        else []
-    )
-    last_active_by_student: dict[int, str] = {}
-    for att in teacher_attempts:
-        if att.student_id not in last_active_by_student:
-            last_active_by_student[att.student_id] = att.attempted_at.isoformat()
+    last_active_by_student = {sid: when.isoformat() for sid, when in recent}
 
     support_list: list[dict] = []
     for student_id, student in sorted(students_by_id.items(), key=lambda x: x[1].full_name):
@@ -101,7 +75,7 @@ def build_teacher_support_indicators(db: Session, teacher_id: int) -> list[dict]
         repeated_incorrect_topics: list[str] = []
 
         for topic in student_topics:
-            sm = mastery_by_key.get((student_id, topic.id))
+            sm = mastery_by_key.get((student_id, topic.course_id, topic.id))
             if not sm or sm.total_attempts == 0:
                 continue
 

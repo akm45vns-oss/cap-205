@@ -7,7 +7,7 @@ function results(res) {
     <span class="badge badge-success">${icon("check")} Submitted</span>
     <h1>${res.marks_obtained} / ${res.total_marks_possible} marks</h1>
     <p>${res.percentage}% · ${res.answers.filter((a) => a.is_correct).length} of ${res.answers.length} correct</p>
-    <div class="actions centered"><a class="btn" href="profile.html">View marks</a><a class="btn primary" href="course.html?id=${res.course_id}">Back to class</a></div>
+    <div class="actions centered"><a class="btn" href="profile.html">View marks</a><a class="btn primary" href="course.html?id=${res.classroom_id ?? res.course_id}">Back to ${res.classroom_id ? "class" : "course"}</a></div>
     </section><h2>Your answers</h2>
     ${res.answers
       .map(
@@ -132,7 +132,11 @@ workspace("student", async () => {
   const id = Number(param("submission_id"));
   if (!id) return location.replace("courses.html");
   const sub = await fetchSubmission(id);
-  setTitle(sub.question_set_title, sub.course_title, sub.course_id);
+  setTitle(
+    sub.question_set_title,
+    sub.classroom_id ? "Classroom assessment" : sub.course_title,
+    sub.classroom_id ?? sub.course_id,
+  );
   if (sub.status === "submitted") results(sub);
   else attempt(sub);
 });

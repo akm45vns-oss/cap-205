@@ -14,6 +14,7 @@ EnrollmentStateOrNone = Literal["none", "pending", "approved", "rejected"]
 class CourseCreate(BaseModel):
     """Payload for creating a new classroom / course."""
 
+    is_public: bool = False
     title: str = Field(..., min_length=2, max_length=150)
     description: str | None = Field(default=None, max_length=2000)
 
@@ -28,6 +29,7 @@ class CourseUpdate(BaseModel):
 class CourseOut(BaseModel):
     """Classroom / course summary returned to students and teachers."""
 
+    is_public: bool = False
     id: int
     title: str
     description: str | None
@@ -36,6 +38,7 @@ class CourseOut(BaseModel):
     teacher_name: str
     created_at: datetime
     topic_count: int = 0
+    published_sets_count: int = 0
     is_enrolled: bool = False
     enrollment_status: EnrollmentStateOrNone = "none"
     approved_count: int = 0
@@ -73,6 +76,7 @@ class TopicOut(BaseModel):
 class CourseDetailOut(BaseModel):
     """Classroom details with its list of topics (topics gated by approval for students)."""
 
+    is_public: bool = False
     id: int
     title: str
     description: str | None
@@ -85,6 +89,7 @@ class CourseDetailOut(BaseModel):
     approved_count: int = 0
     pending_count: int = 0
     topics: list[TopicOut] = []
+    assigned_courses: dict[int, str] = Field(default_factory=dict)
 
 
 class EnrollmentOut(BaseModel):

@@ -79,7 +79,8 @@ async function loadAdminUsers() {
     document.getElementById("stat-total-users").textContent = String(summary.total_users);
     document.getElementById("stat-student-count").textContent = String(summary.student_count);
     document.getElementById("stat-teacher-count").textContent = String(summary.teacher_count);
-    document.getElementById("stat-total-courses").textContent = String(summary.total_courses ?? 0);
+    document.getElementById("stat-total-courses").textContent =
+      `${summary.total_courses} / ${summary.total_classrooms}`;
     document.getElementById("stat-total-questions").textContent = String(summary.total_questions ?? 0);
 
     const healthEl = document.getElementById("stat-system-health");

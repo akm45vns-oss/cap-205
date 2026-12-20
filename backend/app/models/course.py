@@ -1,13 +1,14 @@
 """
-Course (Classroom), Topic, and Enrollment ORM models.
+Course content, managed classrooms, assignments and enrollment.
 """
 
 import secrets
 import string
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import Boolean, DateTime, event, false, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.ext.associationproxy import association_proxy
+from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
 
 from app.database import Base
 
@@ -26,11 +27,12 @@ def generate_class_code(length: int = 6) -> str:
 
 
 class Course(Base):
-    """Course / Classroom created and owned by a teacher."""
+    """Public practice material or a classroom’s own private content."""
 
     __tablename__ = "courses"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    is_public: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     title: Mapped[str] = mapped_column(String(150), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     class_code: Mapped[str] = mapped_column(
@@ -49,6 +51,49 @@ class Course(Base):
     question_sets = relationship(
         "QuestionSet", back_populates="course", cascade="all, delete-orphan"
     )
+
+
+class Classroom(Base):
+    """A managed group with its own private course for custom topics and sets.
+
+    The shared primary key preserves legacy enrollment and content IDs. Each
+    class owns its code and teacher through that course, never through a link
+    to a public course.
+    """
+
+    __tablename__ = "classrooms"
+
+    id: Mapped[int] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), primary_key=True)
+    content = relationship("Course")
+    teacher_id = association_proxy("content", "teacher_id")
+    join_code = association_proxy("content", "class_code")
+    enrollments = association_proxy("content", "enrollments")
+    courses = relationship("Course", secondary="classroom_courses", viewonly=True)
+    question_sets = relationship("QuestionSet", secondary="classroom_question_sets", viewonly=True)
+
+
+class ClassroomCourse(Base):
+    """Assign all topics and published sets of a course to a classroom."""
+
+    __tablename__ = "classroom_courses"
+
+    classroom_id: Mapped[int] = mapped_column(ForeignKey("classrooms.id", ondelete="CASCADE"), primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), primary_key=True)
+
+
+class ClassroomQuestionSet(Base):
+    """Assign one published set without granting the rest of its course."""
+
+    __tablename__ = "classroom_question_sets"
+
+    classroom_id: Mapped[int] = mapped_column(ForeignKey("classrooms.id", ondelete="CASCADE"), primary_key=True)
+    question_set_id: Mapped[int] = mapped_column(ForeignKey("question_sets.id", ondelete="CASCADE"), primary_key=True)
+
+
+@event.listens_for(Course, "after_insert")
+def create_managed_classroom(_mapper, connection, course: Course) -> None:
+    if not course.is_public:
+        connection.execute(Classroom.__table__.insert().values(id=course.id))
 
 
 class Topic(Base):
@@ -85,6 +130,7 @@ class Enrollment(Base):
     course_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("courses.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    classroom_id = synonym("course_id")
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="pending", index=True
     )

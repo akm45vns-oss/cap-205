@@ -1,6 +1,6 @@
 import {
   fetchTeacherQuestions,
-  fetchTeacherAnalytics,
+  fetchAuthorTopics,
   createQuestion,
   updateQuestion,
   deleteQuestion,
@@ -10,8 +10,8 @@ function showMsg(id, message) {
   toast(message, message.startsWith("Error:"));
 }
 export async function bank() {
-  const [{ topics: allTopics }, initialQuestions] = await Promise.all([
-    fetchTeacherAnalytics(),
+  const [allTopics, initialQuestions] = await Promise.all([
+    fetchAuthorTopics(),
     fetchTeacherQuestions(null, getQueryParam("topic_id")),
   ]);
   const topicSelect = document.getElementById("q-topic-select");
@@ -46,7 +46,7 @@ export async function bank() {
   };
 
   $("new-question").onclick = () => {
-    if (!allTopics.length) return toast("Add a topic to a classroom first.");
+    if (!allTopics.length) return toast("Create a topic in a course or classroom first.");
     resetForm();
     topicSelect.value = filterSelect.value || allTopics[0].id;
     $("question-editor").hidden = false;

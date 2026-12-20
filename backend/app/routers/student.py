@@ -1,6 +1,6 @@
 """
 Student API routes (role='student'):
-- Browse / search classrooms (courses)
+- Browse public practice courses and managed classrooms separately
 - Request enrollment by classroom ID or unique class code (pending teacher approval)
 - View classroom details and topics (locked until enrollment status == 'approved')
 - View quiz attempt history, BKT mastery progress, and unified profile / marks history
@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models.assessment import QuestionSet, QuestionSetSubmission
-from app.models.course import Course, Enrollment, Topic
+from app.models.course import Classroom, Course, Enrollment, Topic
 from app.models.quiz import Question, QuizSession
 from app.models.user import User
 from app.schemas.assessment import ProfileSubmissionItemOut, StudentProfileOut
@@ -26,7 +26,8 @@ from app.schemas.course import (
     TopicOut,
 )
 from app.schemas.quiz import QuizHistoryItemOut
-from app.services.quiz_engine import parse_assigned_question_ids
+from app.services.classrooms import assigned_course_ids, require_classroom
+from app.services.quiz_engine import available_for_practice, parse_assigned_question_ids
 from app.services.recommendations import build_student_recommendations
 from app.utils.security import require_role, verify_csrf
 
@@ -35,6 +36,7 @@ router = APIRouter(prefix="/api/student", tags=["Student"])
 
 def _request_classroom_enrollment(db: Session, student_id: int, course: Course) -> Enrollment:
     """Create a pending enrollment request (or reopen a rejected request)."""
+    require_classroom(db, course)
     existing = db.scalar(
         select(Enrollment).where(
             Enrollment.student_id == student_id,
@@ -73,45 +75,49 @@ def list_available_courses(
     student: User = Depends(require_role("student")),
     db: Session = Depends(get_db),
 ) -> List[CourseOut]:
-    """List/search classrooms with the student's current enrollment status."""
-    stmt = select(Course).options(selectinload(Course.teacher)).order_by(Course.id.asc())
+    """Open practice never requires or creates an enrollment."""
+    return _catalog(db, student.id, q, public=True)
+
+
+@router.get("/classrooms", response_model=List[CourseOut])
+def list_classrooms(
+    q: str | None = Query(default=None, max_length=120),
+    student: User = Depends(require_role("student")),
+    db: Session = Depends(get_db),
+) -> List[CourseOut]:
+    return _catalog(db, student.id, q, public=False)
+
+
+def _catalog(db: Session, student_id: int, q: str | None, public: bool) -> list[CourseOut]:
+    topics = select(func.count(Topic.id)).where(Topic.course_id == Course.id).scalar_subquery()
+    sets = select(func.count(QuestionSet.id)).where(
+        QuestionSet.course_id == Course.id, QuestionSet.is_published.is_(True)
+    ).scalar_subquery()
+    stmt = (
+        select(Course, topics, sets, Enrollment.status)
+        .outerjoin(Enrollment, (Enrollment.course_id == Course.id) & (Enrollment.student_id == student_id))
+        .where(Course.is_public.is_(public))
+        .options(selectinload(Course.teacher))
+        .order_by(Course.id)
+    )
+    if not public:
+        stmt = stmt.join(Classroom, Classroom.id == Course.id)
     if q and q.strip():
         needle = f"%{q.strip()}%"
-        stmt = stmt.where(
-            or_(
-                Course.title.ilike(needle),
-                Course.description.ilike(needle),
-                Course.class_code.ilike(needle),
-            )
-        )
-    courses = list(db.scalars(stmt).all())
-
-    enr_rows = list(
-        db.scalars(select(Enrollment).where(Enrollment.student_id == student.id)).all()
-    )
-    status_by_course = {row.course_id: row.status for row in enr_rows}
-
-    result: List[CourseOut] = []
-    for course in courses:
-        topic_count = db.scalar(
-            select(func.count(Topic.id)).where(Topic.course_id == course.id)
-        ) or 0
-        enr_status = status_by_course.get(course.id, "none")
-        is_approved = enr_status == "approved"
-        result.append(
-            CourseOut(
-                id=course.id,
-                title=course.title,
-                description=course.description,
-                class_code=course.class_code if is_approved else "",
-                teacher_id=course.teacher_id,
-                teacher_name=course.teacher.full_name,
-                created_at=course.created_at,
-                topic_count=topic_count,
-                is_enrolled=is_approved,
-                enrollment_status=enr_status,
-            )
-        )
+        terms = [Course.title.ilike(needle), Course.description.ilike(needle)]
+        if not public:
+            terms.append(Course.class_code.ilike(needle))
+        stmt = stmt.where(or_(*terms))
+    result = []
+    for course, topic_count, sets_count, enrollment in db.execute(stmt):
+        state = "none" if public else enrollment or "none"
+        result.append(CourseOut(
+            id=course.id, title=course.title, description=course.description, is_public=public,
+            class_code=course.class_code if state == "approved" else "",
+            teacher_id=course.teacher_id, teacher_name=course.teacher.full_name,
+            created_at=course.created_at, topic_count=topic_count, published_sets_count=sets_count,
+            is_enrolled=state == "approved", enrollment_status=state,
+        ))
     return result
 
 
@@ -166,7 +172,7 @@ def join_classroom_by_code(
 ) -> EnrollmentOut:
     """Find a classroom by unique class code and submit a pending enrollment request."""
     code = payload.class_code.strip().upper()
-    course = db.scalar(select(Course).where(Course.class_code == code))
+    course = db.scalar(select(Course).where(Course.class_code == code, Course.is_public.is_(False)))
     if not course:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -182,10 +188,7 @@ def get_student_course_detail(
     student: User = Depends(require_role("student")),
     db: Session = Depends(get_db),
 ) -> CourseDetailOut:
-    """
-    View classroom metadata. Topics and class code are returned ONLY after
-    teacher approval (enrollment.status == 'approved').
-    """
+    """Classroom content is gated. Public course topics are immediately available."""
     course = db.scalar(
         select(Course).where(Course.id == course_id).options(selectinload(Course.teacher))
     )
@@ -198,31 +201,31 @@ def get_student_course_detail(
             Enrollment.course_id == course_id,
         )
     )
-    enr_status = enrollment.status if enrollment else "none"
+    enr_status = enrollment.status if enrollment and not course.is_public else "none"
     is_approved = enr_status == "approved"
-
-    topic_outs: list[TopicOut] = []
+    assigned = {}
+    topic_outs = []
     if is_approved:
-        topics = list(
-            db.scalars(
-                select(Topic).where(Topic.course_id == course.id).order_by(Topic.id.asc())
-            ).all()
-        )
-        for topic in topics:
-            q_count = db.scalar(
-                select(func.count(Question.id)).where(Question.topic_id == topic.id)
-            ) or 0
-            topic_outs.append(
-                TopicOut(
-                    id=topic.id,
-                    course_id=topic.course_id,
-                    title=topic.title,
-                    description=topic.description,
-                    question_count=q_count,
-                )
+        assigned = dict(db.execute(
+            select(Course.id, Course.title).where(
+                Course.id.in_(assigned_course_ids(course.id)), Course.is_public.is_(True)
             )
-
+        ).all())
+    if course.is_public or is_approved:
+        rows = db.execute(
+            select(Topic, func.count(Question.id))
+            .outerjoin(Question, (Question.topic_id == Topic.id) & available_for_practice())
+            .where(Topic.course_id.in_([course.id, *assigned]))
+            .group_by(Topic.id).order_by(Topic.course_id, Topic.id)
+        )
+        topic_outs = [
+            TopicOut(id=t.id, course_id=t.course_id, title=t.title,
+                     description=t.description, question_count=count)
+            for t, count in rows
+        ]
     return CourseDetailOut(
+        is_public=course.is_public,
+        assigned_courses=assigned,
         id=course.id,
         title=course.title,
         description=course.description,
@@ -248,6 +251,7 @@ def get_student_quiz_history(
             .where(QuizSession.student_id == student.id)
             .options(
                 selectinload(QuizSession.topic).selectinload(Topic.course),
+                selectinload(QuizSession.classroom).selectinload(Classroom.content),
                 selectinload(QuizSession.attempts),
             )
             .order_by(QuizSession.started_at.desc())
@@ -263,7 +267,8 @@ def get_student_quiz_history(
         history.append(
             QuizHistoryItemOut(
                 session_id=sess.id,
-                course_title=sess.topic.course.title,
+                classroom_id=sess.classroom_id,
+                course_title=sess.classroom.content.title if sess.classroom else sess.topic.course.title,
                 topic_title=sess.topic.title,
                 status=sess.status,
                 total_questions=total_q,
@@ -330,13 +335,13 @@ def get_student_profile(
     classroom question sets and adaptive practice quizzes.
     """
     approved_count = db.scalar(
-        select(func.count(Enrollment.id)).where(
+        select(func.count(Enrollment.id)).join(Classroom, Classroom.id == Enrollment.course_id).where(
             Enrollment.student_id == student.id,
             Enrollment.status == "approved",
         )
     ) or 0
     pending_count = db.scalar(
-        select(func.count(Enrollment.id)).where(
+        select(func.count(Enrollment.id)).join(Classroom, Classroom.id == Enrollment.course_id).where(
             Enrollment.student_id == student.id,
             Enrollment.status == "pending",
         )
@@ -347,6 +352,7 @@ def get_student_profile(
             select(QuestionSetSubmission)
             .where(QuestionSetSubmission.student_id == student.id)
             .options(
+                selectinload(QuestionSetSubmission.classroom).selectinload(Classroom.content),
                 selectinload(QuestionSetSubmission.question_set).selectinload(
                     QuestionSet.course
                 )
@@ -361,6 +367,7 @@ def get_student_profile(
             .where(QuizSession.student_id == student.id)
             .options(
                 selectinload(QuizSession.topic).selectinload(Topic.course),
+                selectinload(QuizSession.classroom).selectinload(Classroom.content),
                 selectinload(QuizSession.attempts),
             )
             .order_by(QuizSession.started_at.desc())
@@ -377,7 +384,8 @@ def get_student_profile(
             ProfileSubmissionItemOut(
                 kind="question_set",
                 record_id=sub.id,
-                course_title=sub.question_set.course.title,
+                classroom_id=sub.classroom_id,
+                course_title=sub.classroom.content.title if sub.classroom else sub.question_set.course.title,
                 title=sub.question_set.title,
                 marks_obtained=round(sub.marks_obtained, 2),
                 total_marks_possible=round(sub.total_marks_possible, 2),
@@ -401,7 +409,8 @@ def get_student_profile(
             ProfileSubmissionItemOut(
                 kind="adaptive_quiz",
                 record_id=sess.id,
-                course_title=sess.topic.course.title,
+                classroom_id=sess.classroom_id,
+                course_title=sess.classroom.content.title if sess.classroom else sess.topic.course.title,
                 title=f"Adaptive Quiz: {sess.topic.title}",
                 marks_obtained=correct_q,
                 total_marks_possible=total_q,

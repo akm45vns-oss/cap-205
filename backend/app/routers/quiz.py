@@ -16,7 +16,8 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.ml.bkt import DEFAULT_P_L0, recommend_difficulty, update_mastery
-from app.models.course import Enrollment, Topic
+from app.models.course import Topic
+from app.services.classrooms import practice_context
 from app.models.quiz import Attempt, Question, QuestionOption, QuizSession, StudentMastery
 from app.models.user import User
 from app.schemas.quiz import (
@@ -31,6 +32,7 @@ from app.schemas.quiz import (
 )
 from app.services.quiz_engine import (
     DEFAULT_QUIZ_LENGTH,
+    available_for_practice,
     get_student_topic_mastery,
     parse_assigned_question_ids,
     select_next_adaptive_question,
@@ -56,12 +58,14 @@ def _get_owned_session(db: Session, session_id: int, student_id: int) -> QuizSes
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You cannot access another student's quiz session",
         )
+    if session.status != "completed":
+        practice_context(db, student_id, session.topic.course, session.classroom_id)
     return session
 
 
 def _target_quiz_length(db: Session, topic_id: int) -> int:
     topic_q_count = (
-        db.scalar(select(func.count(Question.id)).where(Question.topic_id == topic_id)) or 0
+        db.scalar(select(func.count(Question.id)).where(Question.topic_id == topic_id, available_for_practice())) or 0
     )
     return min(DEFAULT_QUIZ_LENGTH, topic_q_count)
 
@@ -100,6 +104,7 @@ def _build_session_state(db: Session, session: QuizSession) -> QuizSessionStateO
     current_mastery = get_student_topic_mastery(db, session.student_id, session.topic_id)
 
     return QuizSessionStateOut(
+        classroom_id=session.classroom_id,
         session_id=session.id,
         topic_id=session.topic_id,
         topic_title=session.topic.title,
@@ -131,19 +136,7 @@ def start_quiz(
     if not topic:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
 
-    enrolled = db.scalar(
-        select(Enrollment.id).where(
-            Enrollment.student_id == student.id,
-            Enrollment.course_id == topic.course_id,
-            Enrollment.status == "approved",
-        )
-    )
-    if not enrolled:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your enrollment must be approved by the teacher before starting a quiz",
-        )
-
+    classroom_id = practice_context(db, student.id, topic.course, payload.classroom_id)
     first_q, _target_diff, _actual_diff, _reason = select_next_adaptive_question(
         db, student_id=student.id, topic_id=topic.id, excluded_question_ids=[]
     )
@@ -154,6 +147,7 @@ def start_quiz(
         )
 
     session = QuizSession(
+        classroom_id=classroom_id,
         student_id=student.id,
         topic_id=topic.id,
         assigned_question_ids=json.dumps([first_q.id]),
@@ -438,6 +432,7 @@ def get_quiz_results(
         )
 
     return QuizResultOut(
+        classroom_id=session.classroom_id,
         session_id=session.id,
         topic_id=session.topic_id,
         topic_title=session.topic.title,

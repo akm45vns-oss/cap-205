@@ -6,8 +6,13 @@ import {
 } from "./api.js";
 import { $, workspace, toast, sidebarCourses, esc, icon, courseIcon, empty } from "./ui.js";
 
-function displayClasses(courses) {
-  sidebarCourses(courses, "teacher");
+const open = document.body.dataset.page === "courses";
+function displayClasses(all) {
+  const courses = all.filter((c) => c.is_public === open);
+  sidebarCourses(
+    all.filter((c) => !c.is_public),
+    "teacher",
+  );
   const list = $("teacher-courses-grid");
   list.innerHTML =
     courses
@@ -15,19 +20,19 @@ function displayClasses(courses) {
         (c) => `<article class="status-row">
     ${courseIcon(c.title)}
     <div><h3><a href="course.html?id=${c.id}">${esc(c.title)}</a></h3>
-      <p>${c.topic_count} topics · ${c.approved_count} enrolled · ${esc(c.class_code)}</p>
+      <p>${c.topic_count} topics · ${open ? "Open practice" : `${c.approved_count} enrolled · ${esc(c.class_code)}`}</p>
     </div><div class="card-actions">
-    ${c.pending_count ? `<a class="badge badge-warning" href="course.html?id=${c.id}#requests">${c.pending_count} pending</a>` : ""}
+    ${open ? "" : `<a class="btn btn-sm plain" href="course.html?id=${c.id}#results">${icon("chart-no-axes-column")} Performance</a>`}
+        ${c.pending_count ? `<a class="badge badge-warning" href="course.html?id=${c.id}#requests">${c.pending_count} pending</a>` : ""}
     <a class="btn btn-sm" href="course.html?id=${c.id}#new-set">${icon("plus")} New set</a>
     <a class="icon-btn" aria-label="Open ${esc(c.title)}" href="course.html?id=${c.id}">${icon("chevron-right")}</a></div></article>`,
       )
       .join("") ||
-    empty("No classrooms yet", "Create a classroom to get a code for your students.", "book-open");
+    (open
+      ? empty("No courses yet", "Create a public course to share practice material.", "book-open")
+      : empty("No classrooms yet", "Create a classroom to get a code for your students.", "book-open"));
   if ($("class-search")) {
-    list.insertAdjacentHTML(
-      "beforeend",
-      '<div id="no-match" hidden>' + empty("No matching classrooms") + "</div>",
-    );
+    list.insertAdjacentHTML("beforeend", '<div id="no-match" hidden>' + empty("No matches") + "</div>");
     const cards = list.querySelectorAll("article");
     $("class-search").oninput = (e) => {
       const query = e.target.value.trim().toLowerCase();
@@ -56,6 +61,7 @@ function createClass() {
     button.disabled = true;
     try {
       const course = await createTeacherCourse({
+        is_public: open,
         title: $("course-title-input").value.trim(),
         description: $("course-desc-input").value.trim(),
       });
@@ -168,7 +174,7 @@ async function renderStudentsPage() {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
     cell.colSpan = 4;
-    cell.textContent = "No students enrolled in your courses yet.";
+    cell.textContent = "No students enrolled in your classrooms yet.";
     row.appendChild(cell);
     enrBody.appendChild(row);
   } else {
