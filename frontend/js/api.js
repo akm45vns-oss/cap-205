@@ -17,7 +17,84 @@ function getCookie(name) {
   return null;
 }
 
-async function apiRequest(endpoint, options = {}) {
+// Scope short-lived read caches to a freshly verified account. Never cache
+// authentication, teacher rosters, question data or grading responses.
+const cacheable = new Set([
+  "/student/courses",
+  "/student/profile",
+  "/student/progress",
+  "/student/history",
+  "/teacher/courses",
+]);
+const cacheKey = "als:reads";
+let account = null;
+let generation = 0;
+const pending = new Map();
+const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("als:invalidate") : null;
+
+function invalidate() {
+  generation++;
+  pending.clear();
+  try {
+    sessionStorage.removeItem(cacheKey);
+  } catch {
+    /* Storage may be disabled. */
+  }
+}
+if (channel)
+  channel.onmessage = (event) => {
+    invalidate();
+    if (account && event.data === "auth") location.reload();
+  };
+if (performance.getEntriesByType("navigation")[0]?.type === "reload") invalidate();
+
+function snapshot() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(cacheKey));
+    if (saved?.account === account && saved?.entries) return saved;
+  } catch {
+    /* Fall through to a fresh read. */
+  }
+  return { account, entries: {} };
+}
+
+function apiRequest(endpoint, options = {}) {
+  if (options.method && options.method !== "GET") {
+    invalidate();
+    return request(endpoint, options).finally(() => {
+      invalidate();
+      channel?.postMessage(endpoint.startsWith("/auth/") ? "auth" : "changed");
+    });
+  }
+  if (pending.has(endpoint)) return pending.get(endpoint);
+  const cache = account && cacheable.has(endpoint);
+  if (cache) {
+    const hit = snapshot().entries[endpoint];
+    if (hit && hit.until > Date.now()) return Promise.resolve(hit.data);
+  }
+  const version = generation;
+  const work = request(endpoint, options)
+    .then((data) => {
+      if (endpoint === "/auth/me") account = data.role + ":" + data.id;
+      if (cache && generation === version) {
+        const state = snapshot();
+        state.entries[endpoint] = { data, until: Date.now() + 20000 };
+        try {
+          sessionStorage.setItem(cacheKey, JSON.stringify(state));
+        } catch {
+          /* Quota */
+        }
+      }
+      return data;
+    })
+    .finally(() => {
+      if (pending.get(endpoint) === work) pending.delete(endpoint);
+    });
+  pending.set(endpoint, work);
+  return work;
+}
+
+async function request(endpoint, options) {
   const url = `${API_BASE_URL}${endpoint}`;
   const method = (options.method || "GET").toUpperCase();
   const defaultHeaders = {
@@ -45,11 +122,10 @@ async function apiRequest(endpoint, options = {}) {
   });
 
   const contentType = response.headers.get("content-type") || "";
-  const data = contentType.includes("application/json")
-    ? await response.json()
-    : await response.text();
+  const data = contentType.includes("application/json") ? await response.json() : await response.text();
 
   if (!response.ok) {
+    if (response.status === 401 || response.status === 403) invalidate();
     const message =
       typeof data === "object" && data !== null && data.detail
         ? Array.isArray(data.detail)
@@ -96,14 +172,12 @@ export const joinClassroomByCode = (classCode) =>
     method: "POST",
     body: JSON.stringify({ class_code: classCode }),
   });
-export const fetchStudentCourseDetail = (courseId) =>
-  apiRequest(`/student/courses/${courseId}`);
+export const fetchStudentCourseDetail = (courseId) => apiRequest(`/student/courses/${courseId}`);
 export const fetchStudentQuestionSets = (courseId) =>
   apiRequest(`/student/courses/${courseId}/question-sets`);
 export const startQuestionSet = (setId) =>
   apiRequest(`/student/question-sets/${setId}/start`, { method: "POST" });
-export const fetchSubmission = (submissionId) =>
-  apiRequest(`/student/submissions/${submissionId}`);
+export const fetchSubmission = (submissionId) => apiRequest(`/student/submissions/${submissionId}`);
 export const submitQuestionSet = (submissionId, answers) =>
   apiRequest(`/student/submissions/${submissionId}/submit`, {
     method: "POST",
@@ -122,15 +196,13 @@ export const submitQuizAnswer = (sessionId, payload) =>
     method: "POST",
     body: JSON.stringify(payload),
   });
-export const fetchQuizResults = (sessionId) =>
-  apiRequest(`/quizzes/${sessionId}/results`);
+export const fetchQuizResults = (sessionId) => apiRequest(`/quizzes/${sessionId}/results`);
 
 /* Teacher */
 export const fetchTeacherCourses = () => apiRequest("/teacher/courses");
 export const createTeacherCourse = (payload) =>
   apiRequest("/teacher/courses", { method: "POST", body: JSON.stringify(payload) });
-export const fetchTeacherCourseDetail = (courseId) =>
-  apiRequest(`/teacher/courses/${courseId}`);
+export const fetchTeacherCourseDetail = (courseId) => apiRequest(`/teacher/courses/${courseId}`);
 export const updateTeacherCourse = (courseId, payload) =>
   apiRequest(`/teacher/courses/${courseId}`, { method: "PUT", body: JSON.stringify(payload) });
 export const createTopic = (courseId, payload) =>
@@ -182,8 +254,7 @@ export const createQuestionSet = (courseId, payload) =>
     method: "POST",
     body: JSON.stringify(payload),
   });
-export const fetchTeacherQuestionSetDetail = (setId) =>
-  apiRequest(`/teacher/question-sets/${setId}`);
+export const fetchTeacherQuestionSetDetail = (setId) => apiRequest(`/teacher/question-sets/${setId}`);
 export const updateQuestionSet = (setId, payload) =>
   apiRequest(`/teacher/question-sets/${setId}`, {
     method: "PUT",

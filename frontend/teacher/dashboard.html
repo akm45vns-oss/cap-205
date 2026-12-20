@@ -1,110 +1,198 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Teacher Dashboard — Adaptive Learning System</title>
-  <link rel="stylesheet" href="/css/style.css" />
-  <link rel="stylesheet" href="/css/dashboard.css" />
-  <script src="/assets/vendor/lucide.min.js" defer></script>
-</head>
-<body data-page="dashboard">
-  <div class="dashboard-shell">
-    <aside class="sidebar">
-      <a href="/" class="sidebar-brand">
-        <i data-lucide="graduation-cap" width="20" height="20"></i>
-        <span>ALS Teacher</span>
-      </a>
-      <ul class="sidebar-nav">
-        <li><a href="/teacher/dashboard.html" class="sidebar-link active">Dashboard</a></li>
-        <li><a href="/teacher/courses.html" class="sidebar-link">My Courses</a></li>
-        <li><a href="/teacher/questions.html" class="sidebar-link">Question Bank</a></li>
-        <li><a href="/teacher/students.html" class="sidebar-link">Students &amp; Results</a></li>
-        <li><a href="/teacher/risk-alerts.html" class="sidebar-link">Risk &amp; Support</a></li>
-      </ul>
-      <div class="sidebar-footer">
-        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
-      </div>
-    </aside>
-
-    <div class="dashboard-main">
-      <header class="topbar">
-        <div>
-          <h1 id="welcome-heading" class="topbar-title">Loading teacher profile...</h1>
-          <p id="user-meta" class="topbar-subtitle">Verifying session...</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard · Teacher · Adaptive Learning System</title>
+    <link rel="icon" href="/assets/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/vendor/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/dashboard.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+  </head>
+  <body data-page="dashboard">
+    <div class="dashboard-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Workspace">
+        <div class="between">
+          <a class="brand" href="/" aria-label="Adaptive Learning System home"
+            ><img width="33" height="33" src="/assets/mark.svg" alt="" />Adaptive<span>Learning</span></a
+          ><button id="close-nav" class="icon-btn" aria-label="Close menu">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#x" /></svg>
+          </button>
         </div>
-        <div class="card-actions">
-          <a href="/teacher/courses.html" class="btn btn-secondary btn-sm">Courses</a>
-          <a href="/teacher/questions.html" class="btn btn-secondary btn-sm">Questions</a>
-          <a href="/teacher/risk-alerts.html" class="btn btn-primary btn-sm">Risk &amp; Support</a>
+        <h3>Teacher workspace</h3>
+        <nav id="nav-items"></nav>
+        <nav id="nav-classes" aria-label="My classrooms"></nav>
+        <div class="account">
+          <div class="avatar" id="avatar"></div>
+          <div>
+            <strong id="account-name"></strong>
+            <p>Teacher</p>
+          </div>
+          <button type="button" id="logout-btn" aria-label="Sign out" title="Sign out" class="icon-btn">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#log-out" /></svg>
+          </button>
         </div>
-      </header>
-
-      <main class="dashboard-content">
-        <section class="stats-grid">
-          <div class="stat-card">
-            <p class="stat-label">Enrolled Students</p>
-            <p id="stat-enrolled-students" class="stat-value">—</p>
+      </aside>
+      <button id="shade" aria-label="Close menu" hidden></button>
+      <div class="dashboard-main">
+        <div class="crumb">
+          <button
+            class="icon-btn"
+            id="toggle-nav"
+            aria-label="Toggle navigation"
+            aria-controls="sidebar"
+          >
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#panel-left" /></svg>
+          </button>
+          <a href="/teacher/dashboard.html">Teacher</a
+          ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#chevron-right" /></svg
+          ><span>Dashboard</span>
+          <div class="date">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#calendar-days" /></svg
+            ><span id="today"></span>
           </div>
-          <div class="stat-card">
-            <p class="stat-label">My Courses</p>
-            <p id="stat-my-courses" class="stat-value">—</p>
-          </div>
-          <div class="stat-card">
-            <p class="stat-label">Total Questions</p>
-            <p id="stat-my-questions" class="stat-value">—</p>
-          </div>
-          <div class="stat-card">
-            <p class="stat-label">Total Attempts</p>
-            <p id="stat-total-attempts" class="stat-value">—</p>
-          </div>
-          <div class="stat-card">
-            <p class="stat-label">Cohort Accuracy</p>
-            <p id="stat-cohort-accuracy" class="stat-value">—</p>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Student-Topic Mastery Heatmap (BKT)</h2>
-            <div class="heatmap-legend" aria-label="Heatmap Colour Legend">
-              <span class="legend-item"><span class="legend-swatch heatmap-red"></span> &lt;40% (Low)</span>
-              <span class="legend-item"><span class="legend-swatch heatmap-amber"></span> 40–74% (Moderate)</span>
-              <span class="legend-item"><span class="legend-swatch heatmap-green"></span> ≥75% (Strong)</span>
-              <span class="legend-item"><span class="legend-swatch heatmap-grey"></span> Unattempted</span>
+        </div>
+        <main class="dashboard-content">
+          <header class="page-heading">
+            <div>
+              <h1 id="greeting">Dashboard</h1>
+            </div>
+            <button class="btn primary" data-dialog="new-class">
+              <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#plus" /></svg>New
+              classroom
+            </button>
+          </header>
+          <section class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-label"
+                ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#book-open" /></svg
+                >Classrooms</span
+              ><strong class="stat-value loading-value" id="stat-my-courses"></strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label"
+                ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#users-round" /></svg
+                >Students</span
+              ><strong class="stat-value loading-value" id="stat-enrolled-students"></strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label"
+                ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#inbox" /></svg
+                >Requests</span
+              ><strong class="stat-value loading-value" id="stat-pending"></strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label"
+                ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#list-checks" /></svg
+                >Attempts</span
+              ><strong class="stat-value loading-value" id="stat-total-attempts"></strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label"
+                ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#target" /></svg
+                >Accuracy</span
+              ><strong class="stat-value loading-value" id="stat-cohort-accuracy"></strong>
+            </div>
+          </section>
+          <div class="teach-grid">
+            <section class="card">
+              <div class="card-header">
+                <h2>My classrooms</h2>
+                <a class="small" href="courses.html">View all</a>
+              </div>
+              <div id="teacher-courses-grid" class="class-list">
+                <div class="skeleton rows" role="status" aria-label="Loading">
+                  <div><i></i><i></i><i></i></div>
+                  <div><i></i><i></i><i></i></div>
+                  <div><i></i><i></i><i></i></div>
+                  <div><i></i><i></i><i></i></div>
+                </div>
+              </div>
+            </section>
+            <div class="stack">
+              <section class="card">
+                <div class="card-header"><h2>Join requests</h2></div>
+                <div id="pending-links">
+                  <div class="skeleton rows" role="status" aria-label="Loading">
+                    <div><i></i><i></i><i></i></div>
+                  </div>
+                </div>
+              </section>
+              <section class="card">
+                <div class="card-header">
+                  <h2>Needs practice</h2>
+                  <a class="small" href="risk-alerts.html">Support</a>
+                </div>
+                <div id="low-mastery-list" class="status-list">
+                  <div class="skeleton rows" role="status" aria-label="Loading">
+                    <div><i></i><i></i><i></i></div>
+                  </div>
+                </div>
+              </section>
             </div>
           </div>
-          <div id="heatmap-container" class="table-wrap">
-            <p class="status-note" style="padding: var(--space-4);">Loading mastery heatmap...</p>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Learning Support Indicators (Low Estimated Mastery &lt; 40%)</h2>
-            <span class="badge badge-info">Rule-Based BKT Indicator</span>
-          </div>
-          <p class="status-note" style="margin-top: 0; margin-bottom: var(--space-3);">
-            These rule-based indicators highlight live platform learners with low BKT topic mastery (&lt; 40%). See <a href="/teacher/risk-alerts.html">Risk &amp; Support</a> for the OULAD ML demonstration.
-          </p>
-          <div id="low-mastery-list" class="status-list">
-            <p class="status-note">Checking mastery indicators...</p>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">My Courses</h2>
-            <a href="/teacher/courses.html" class="btn btn-primary btn-sm">Manage Courses</a>
-          </div>
-          <div id="teacher-courses-preview" class="course-grid">
-            <p class="status-note">Loading courses...</p>
-          </div>
-        </section>
-      </main>
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title">Topic mastery</h2>
+              <div class="heatmap-legend" aria-label="Heatmap Colour Legend">
+                <span class="legend-item"
+                  ><span class="legend-swatch heatmap-red"></span> &lt;40% (Low)</span
+                >
+                <span class="legend-item"
+                  ><span class="legend-swatch heatmap-amber"></span> 40–74% (Moderate)</span
+                >
+                <span class="legend-item"
+                  ><span class="legend-swatch heatmap-green"></span> ≥75% (Strong)</span
+                >
+                <span class="legend-item"
+                  ><span class="legend-swatch heatmap-grey"></span> Unattempted</span
+                >
+              </div>
+            </div>
+            <div id="heatmap-container" class="table-wrap">
+              <div class="skeleton rows" role="status" aria-label="Loading">
+                <div><i></i><i></i><i></i></div>
+                <div><i></i><i></i><i></i></div>
+              </div>
+            </div>
+          </section>
+          <dialog id="new-class" aria-labelledby="new-class-label">
+            <div class="between">
+              <h2 id="new-class-label">New classroom</h2>
+              <button class="icon-btn" type="button" data-close aria-label="Close">
+                <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#x" /></svg>
+              </button>
+            </div>
+            <form id="create-course-form" class="form-grid">
+              <div class="form-group-inline">
+                <label for="course-title-input" class="form-label-sm">Classroom name</label>
+                <input
+                  id="course-title-input"
+                  type="text"
+                  class="form-control"
+                  placeholder="e.g. Data Structures"
+                  required
+                  minlength="2"
+                />
+              </div>
+              <div class="form-group-inline">
+                <label for="course-desc-input" class="form-label-sm">Description</label>
+                <textarea
+                  id="course-desc-input"
+                  rows="2"
+                  class="form-control"
+                  placeholder="Brief course overview..."
+                ></textarea>
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary btn-sm">Create classroom</button>
+              </div>
+            </form>
+          </dialog>
+        </main>
+      </div>
     </div>
-  </div>
-
-  <script type="module" src="/js/teacher.js"></script>
-</body>
+    <script type="module" src="/js/teacher.js"></script>
+  </body>
 </html>

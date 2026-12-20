@@ -28,15 +28,13 @@ async function refreshHealthStatus() {
     if (apiStatusEl) apiStatusEl.textContent = health.api_status || "unknown";
     if (envEl) envEl.textContent = health.environment || "unknown";
     if (timestampEl) {
-      timestampEl.textContent = health.timestamp
-        ? new Date(health.timestamp).toLocaleTimeString()
-        : "—";
+      timestampEl.textContent = health.timestamp ? new Date(health.timestamp).toLocaleTimeString() : "—";
     }
 
     const dbConnected = health.database?.connected === true;
     if (dbStatusEl) {
       dbStatusEl.textContent = dbConnected
-        ? "connected (SQLite)"
+        ? "connected"
         : `disconnected (${health.database?.detail || "unavailable"})`;
     }
 
@@ -81,14 +79,15 @@ async function loadAboutModelSummary() {
     if (bkt) {
       bktBox.textContent =
         `Dataset: ${bkt.dataset} (${bkt.total_interactions_evaluated.toLocaleString()} interactions across ${bkt.unique_students} students and ${bkt.unique_skills} skills). ` +
-        `Fixed prototype parameters achieved ROC-AUC = ${bkt.roc_auc} and Brier score = ${bkt.brier_score}. ` +
-        `Note: ROC-AUC (${bkt.roc_auc}) is below the original 0.75 synopsis target; empirical parameter fitting is a potential future improvement.`;
+        `Fixed prototype parameters achieved ROC-AUC = ${bkt.roc_auc} and Brier score = ${bkt.brier_score}.`;
     } else {
       bktBox.textContent = "Offline BKT dataset evaluation report not generated yet.";
     }
   } catch (err) {
     ouladBox.textContent = `Could not load model summary: ${err.message}`;
     bktBox.textContent = "Unavailable.";
+  } finally {
+    ouladBox.classList.remove("loading-line");
   }
 }
 
@@ -97,6 +96,14 @@ function initMobileMenu() {
   const navLinks = document.getElementById("nav-links");
   if (!menuBtn || !navLinks) return;
 
+  const close = () => {
+    navLinks.classList.remove("open");
+    menuBtn.setAttribute("aria-expanded", "false");
+  };
+  navLinks.addEventListener("click", close);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") close();
+  });
   menuBtn.addEventListener("click", () => {
     const isOpen = navLinks.classList.toggle("open");
     menuBtn.setAttribute("aria-expanded", String(isOpen));
@@ -104,9 +111,15 @@ function initMobileMenu() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  if (window.lucide) {
-    window.lucide.createIcons();
-  }
+  const tabs = document.querySelectorAll("[data-audience]");
+  tabs.forEach(
+    (tab) =>
+      (tab.onclick = () =>
+        tabs.forEach((item) => {
+          item.setAttribute("aria-pressed", item === tab);
+          document.getElementById(item.dataset.audience + "-steps").hidden = item !== tab;
+        })),
+  );
   initMobileMenu();
   refreshHealthStatus();
   loadAboutModelSummary();

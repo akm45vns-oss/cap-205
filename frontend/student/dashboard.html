@@ -1,118 +1,147 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Student Dashboard — Adaptive Learning System</title>
-  <link rel="stylesheet" href="/css/style.css" />
-  <link rel="stylesheet" href="/css/dashboard.css" />
-  <script src="/assets/vendor/lucide.min.js" defer></script>
-</head>
-<body data-page="dashboard">
-  <div class="dashboard-shell">
-    <aside class="sidebar">
-      <a href="/" class="sidebar-brand">
-        <i data-lucide="graduation-cap" width="20" height="20"></i>
-        <span>ALS Student</span>
-      </a>
-      <ul class="sidebar-nav">
-        <li><a href="/student/dashboard.html" class="sidebar-link active">Dashboard</a></li>
-        <li><a href="/student/courses.html" class="sidebar-link">Classrooms</a></li>
-        <li><a href="/student/history.html" class="sidebar-link">Quiz History</a></li>
-        <li><a href="/student/profile.html" class="sidebar-link">Profile &amp; Marks</a></li>
-      </ul>
-      <div class="sidebar-footer">
-        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
-      </div>
-    </aside>
-
-    <div class="dashboard-main">
-      <header class="topbar">
-        <div>
-          <h1 id="welcome-heading" class="topbar-title">Loading student profile...</h1>
-          <p id="user-meta" class="topbar-subtitle">Verifying session...</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard · Student · Adaptive Learning System</title>
+    <link rel="icon" href="/assets/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/vendor/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/dashboard.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+  </head>
+  <body data-page="dashboard">
+    <div class="dashboard-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Workspace">
+        <div class="between">
+          <a class="brand" href="/" aria-label="Adaptive Learning System home"
+            ><img width="33" height="33" src="/assets/mark.svg" alt="" />Adaptive<span>Learning</span></a
+          ><button id="close-nav" class="icon-btn" aria-label="Close menu">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#x" /></svg>
+          </button>
         </div>
-        <span class="badge badge-info">Student Portal</span>
-      </header>
-
-      <main class="dashboard-content">
-        <section class="stats-grid">
-          <div class="stat-card">
-            <p class="stat-label">Enrolled Courses</p>
-            <p id="stat-enrolled-courses" class="stat-value">—</p>
+        <h3>Student workspace</h3>
+        <nav id="nav-items"></nav>
+        <nav id="nav-classes" aria-label="My classrooms"></nav>
+        <div class="account">
+          <div class="avatar" id="avatar"></div>
+          <div>
+            <strong id="account-name"></strong>
+            <p>Student</p>
           </div>
-          <div class="stat-card">
-            <p class="stat-label">BKT Estimated Mastery</p>
-            <p id="stat-overall-mastery" class="stat-value">—</p>
-            <p class="topbar-subtitle">Attempted topics only</p>
+          <button type="button" id="logout-btn" aria-label="Sign out" title="Sign out" class="icon-btn">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#log-out" /></svg>
+          </button>
+        </div>
+      </aside>
+      <button id="shade" aria-label="Close menu" hidden></button>
+      <div class="dashboard-main">
+        <div class="crumb">
+          <button
+            class="icon-btn"
+            id="toggle-nav"
+            aria-label="Toggle navigation"
+            aria-controls="sidebar"
+          >
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#panel-left" /></svg>
+          </button>
+          <a href="/student/dashboard.html">Student</a
+          ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#chevron-right" /></svg
+          ><span>Dashboard</span>
+          <div class="date">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#calendar-days" /></svg
+            ><span id="today"></span>
           </div>
-          <div class="stat-card">
-            <p class="stat-label">Questions Attempted</p>
-            <p id="stat-total-attempts" class="stat-value">—</p>
+        </div>
+        <main class="dashboard-content">
+          <header class="page-heading">
+            <div>
+              <h1 id="greeting">Dashboard</h1>
+            </div>
+            <a class="btn" href="profile.html"
+              ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#award" /></svg>View
+              marks</a
+            >
+          </header>
+          <div class="study-layout">
+            <section class="next-card" id="recommendation-box">
+              <div class="skeleton rows" role="status" aria-label="Loading">
+                <div><i></i><i></i><i></i></div>
+              </div>
+            </section>
+            <section class="stats-grid">
+              <div class="stat-card">
+                <span class="stat-label"
+                  ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#book-open" /></svg
+                  >Classrooms</span
+                ><strong class="stat-value loading-value" id="stat-enrolled-courses"></strong>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label"
+                  ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#target" /></svg>Est.
+                  mastery</span
+                ><strong class="stat-value loading-value" id="stat-overall-mastery"></strong>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label"
+                  ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#list-checks" /></svg
+                  >Answers</span
+                ><strong class="stat-value loading-value" id="stat-total-attempts"></strong>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label"
+                  ><svg class="ico" aria-hidden="true">
+                    <use href="/assets/icons.svg#chart-no-axes-column" /></svg
+                  >Accuracy</span
+                ><strong class="stat-value loading-value" id="stat-accuracy"></strong>
+              </div>
+            </section>
           </div>
-          <div class="stat-card">
-            <p class="stat-label">Answer Accuracy</p>
-            <p id="stat-accuracy" class="stat-value">—</p>
-            <p class="topbar-subtitle">Correct / Total attempts</p>
+          <section>
+            <div class="card-header">
+              <h2 id="my-classes">My classrooms</h2>
+              <a href="courses.html" class="btn plain btn-sm"
+                >View all
+                <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#arrow-right" /></svg
+              ></a>
+            </div>
+            <div id="enrolled-courses-list" class="course-grid">
+              <div class="skeleton tiles" role="status" aria-label="Loading">
+                <div><i></i><i></i><i></i></div>
+                <div><i></i><i></i><i></i></div>
+                <div><i></i><i></i><i></i></div>
+              </div>
+            </div>
+          </section>
+          <div class="two-col">
+            <section class="card">
+              <div class="card-header"><h2>Topic mastery</h2></div>
+              <div id="topic-mastery-list" class="status-list">
+                <div class="skeleton rows" role="status" aria-label="Loading">
+                  <div><i></i><i></i><i></i></div>
+                  <div><i></i><i></i><i></i></div>
+                  <div><i></i><i></i><i></i></div>
+                </div>
+              </div>
+              <p id="weak-strong-summary" class="status-note"></p>
+            </section>
+            <section class="card">
+              <div class="card-header">
+                <h2>Recent practice</h2>
+                <a href="history.html" class="small">Quiz history</a>
+              </div>
+              <div id="recent-practice">
+                <div class="skeleton rows" role="status" aria-label="Loading">
+                  <div><i></i><i></i><i></i></div>
+                  <div><i></i><i></i><i></i></div>
+                  <div><i></i><i></i><i></i></div>
+                </div>
+              </div>
+            </section>
           </div>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Personalised Next Practice Recommendation</h2>
-            <span id="rec-difficulty-badge" class="badge badge-info">—</span>
-          </div>
-          <div id="recommendation-box">
-            <p class="status-note">Loading recommendation...</p>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Topic-Wise BKT Mastery</h2>
-            <span id="weak-strong-summary" class="status-note" style="margin: 0;"></span>
-          </div>
-          <div id="topic-mastery-list" class="status-list">
-            <p class="status-note">Loading topic mastery...</p>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">My Enrolled Courses</h2>
-            <a href="/student/courses.html" class="btn btn-primary btn-sm">Browse All Courses</a>
-          </div>
-          <div id="enrolled-courses-list" class="course-grid">
-            <p class="status-note">Loading enrolled courses...</p>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Recent Quiz Attempts</h2>
-            <a href="/student/history.html" class="btn btn-secondary btn-sm">View Full History</a>
-          </div>
-          <div id="recent-history-wrap" class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Course</th>
-                  <th>Topic</th>
-                  <th>Score</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="recent-history-body">
-                <tr><td colspan="5">Loading quiz history...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </main>
+        </main>
+      </div>
     </div>
-  </div>
-
-  <script type="module" src="/js/student.js"></script>
-</body>
+    <script type="module" src="/js/student.js"></script>
+  </body>
 </html>

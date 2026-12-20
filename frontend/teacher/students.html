@@ -1,90 +1,115 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Students &amp; Results — Teacher Portal</title>
-  <link rel="stylesheet" href="/css/style.css" />
-  <link rel="stylesheet" href="/css/dashboard.css" />
-  <script src="/assets/vendor/lucide.min.js" defer></script>
-</head>
-<body data-page="students">
-  <div class="dashboard-shell">
-    <aside class="sidebar">
-      <a href="/" class="sidebar-brand">
-        <i data-lucide="graduation-cap" width="20" height="20"></i>
-        <span>ALS Teacher</span>
-      </a>
-      <ul class="sidebar-nav">
-        <li><a href="/teacher/dashboard.html" class="sidebar-link">Dashboard</a></li>
-        <li><a href="/teacher/courses.html" class="sidebar-link">My Courses</a></li>
-        <li><a href="/teacher/questions.html" class="sidebar-link">Question Bank</a></li>
-        <li><a href="/teacher/students.html" class="sidebar-link active">Students &amp; Results</a></li>
-        <li><a href="/teacher/risk-alerts.html" class="sidebar-link">Risk &amp; Support</a></li>
-      </ul>
-      <div class="sidebar-footer">
-        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
-      </div>
-    </aside>
-
-    <div class="dashboard-main">
-      <header class="topbar">
-        <div>
-          <h1 class="topbar-title">Enrolled Students &amp; Quiz Results</h1>
-          <p id="user-meta" class="topbar-subtitle">Genuine enrollment and quiz attempt records.</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Students & results · Teacher · Adaptive Learning System</title>
+    <link rel="icon" href="/assets/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/vendor/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/dashboard.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+  </head>
+  <body data-page="students">
+    <div class="dashboard-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Workspace">
+        <div class="between">
+          <a class="brand" href="/" aria-label="Adaptive Learning System home"
+            ><img width="33" height="33" src="/assets/mark.svg" alt="" />Adaptive<span>Learning</span></a
+          ><button id="close-nav" class="icon-btn" aria-label="Close menu">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#x" /></svg>
+          </button>
         </div>
-        <span class="badge badge-info">Teacher Portal</span>
-      </header>
+        <h3>Teacher workspace</h3>
+        <nav id="nav-items"></nav>
+        <nav id="nav-classes" aria-label="My classrooms"></nav>
+        <div class="account">
+          <div class="avatar" id="avatar"></div>
+          <div>
+            <strong id="account-name"></strong>
+            <p>Teacher</p>
+          </div>
+          <button type="button" id="logout-btn" aria-label="Sign out" title="Sign out" class="icon-btn">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#log-out" /></svg>
+          </button>
+        </div>
+      </aside>
+      <button id="shade" aria-label="Close menu" hidden></button>
+      <div class="dashboard-main">
+        <div class="crumb">
+          <button
+            class="icon-btn"
+            id="toggle-nav"
+            aria-label="Toggle navigation"
+            aria-controls="sidebar"
+          >
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#panel-left" /></svg>
+          </button>
+          <a href="/teacher/dashboard.html">Teacher</a
+          ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#chevron-right" /></svg
+          ><span>Students & results</span>
+          <div class="date">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#calendar-days" /></svg
+            ><span id="today"></span>
+          </div>
+        </div>
+        <main class="dashboard-content">
+          <header class="page-heading">
+            <div>
+              <h1>Students & results</h1>
+            </div>
+            <a class="btn" href="courses.html">Manage classrooms</a>
+          </header>
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title">Enrollments</h2>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Student Name</th>
+                    <th>Email</th>
+                    <th>Course</th>
+                    <th>Enrolled At</th>
+                  </tr>
+                </thead>
+                <tbody id="enrollments-table-body">
+                  <tr>
+                    <td colspan="4"><div class="loading-line" aria-label="Loading"></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
 
-      <main class="dashboard-content">
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Enrolled Students</h2>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Student Name</th>
-                  <th>Email</th>
-                  <th>Course</th>
-                  <th>Enrolled At</th>
-                </tr>
-              </thead>
-              <tbody id="enrollments-table-body">
-                <tr><td colspan="4">Loading enrollments...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Student Quiz Results</h2>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Student</th>
-                  <th>Course</th>
-                  <th>Topic</th>
-                  <th>Score</th>
-                  <th>Status</th>
-                  <th>Started</th>
-                </tr>
-              </thead>
-              <tbody id="student-results-table-body">
-                <tr><td colspan="6">Loading quiz results...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </main>
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title">Quiz results</h2>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Course</th>
+                    <th>Topic</th>
+                    <th>Score</th>
+                    <th>Status</th>
+                    <th>Started</th>
+                  </tr>
+                </thead>
+                <tbody id="student-results-table-body">
+                  <tr>
+                    <td colspan="6"><div class="loading-line" aria-label="Loading"></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+      </div>
     </div>
-  </div>
-
-  <script type="module" src="/js/teacher.js"></script>
-</body>
+    <script type="module" src="/js/teacher.js"></script>
+  </body>
 </html>
-

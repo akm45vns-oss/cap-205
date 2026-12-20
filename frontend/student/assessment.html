@@ -1,78 +1,39 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Assessment — Student Portal</title>
-  <link rel="stylesheet" href="/css/style.css" />
-  <link rel="stylesheet" href="/css/dashboard.css" />
-  <link rel="stylesheet" href="/css/responsive.css" />
-  <script src="/assets/vendor/lucide.min.js" defer></script>
-</head>
-<body data-assessment-page="attempt">
-  <div class="dashboard-shell">
-    <aside class="sidebar">
-      <a href="/" class="sidebar-brand">
-        <i data-lucide="graduation-cap" width="20" height="20"></i>
-        <span>ALS Student</span>
-      </a>
-      <ul class="sidebar-nav">
-        <li><a href="/student/dashboard.html" class="sidebar-link">Dashboard</a></li>
-        <li><a href="/student/courses.html" class="sidebar-link active">Classrooms</a></li>
-        <li><a href="/student/history.html" class="sidebar-link">Quiz History</a></li>
-        <li><a href="/student/profile.html" class="sidebar-link">Profile &amp; Marks</a></li>
-      </ul>
-      <div class="sidebar-footer">
-        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Question set · Adaptive Learning System</title>
+    <link rel="icon" href="/assets/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/vendor/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/dashboard.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <link rel="stylesheet" href="/css/runner.css" />
+  </head>
+  <body data-page="assessment" class="focus-mode">
+    <header class="focus-head">
+      <a class="brand" href="/" aria-label="Adaptive Learning System home"
+        ><img width="33" height="33" src="/assets/mark.svg" alt="" />Adaptive<span>Learning</span></a
+      >
+      <div>
+        <strong id="session-title"></strong>
+        <p id="class-title"></p>
       </div>
-    </aside>
-
-    <div class="dashboard-main">
-      <header class="topbar">
-        <div>
-          <h1 id="assessment-title" class="topbar-title">Loading assessment...</h1>
-          <p id="assessment-subtitle" class="topbar-subtitle">Fetching question set...</p>
+      <a href="courses.html" id="exit-link" class="btn plain"
+        ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#x" /></svg> Exit</a
+      >
+    </header>
+    <main class="focus-main">
+      <div id="stage">
+        <div class="skeleton rows" role="status" aria-label="Loading">
+          <div><i></i><i></i><i></i></div>
+          <div><i></i><i></i><i></i></div>
+          <div><i></i><i></i><i></i></div>
+          <div><i></i><i></i><i></i></div>
         </div>
-        <div class="card-actions">
-          <span id="assessment-marks-badge" class="badge badge-info">Total Marks: —</span>
-          <a href="/student/profile.html" class="btn btn-secondary btn-sm">Profile &amp; Marks</a>
-        </div>
-      </header>
-
-      <main class="dashboard-content">
-        <p id="assessment-error" class="status-note hidden" style="color: var(--color-error-text);"></p>
-
-        <section id="result-summary-card" class="card hidden">
-          <div class="stats-grid">
-            <div class="stat-card">
-              <p class="stat-label">Marks Obtained</p>
-              <p id="res-marks-obtained" class="stat-value">—</p>
-            </div>
-            <div class="stat-card">
-              <p class="stat-label">Total Marks</p>
-              <p id="res-total-marks" class="stat-value">—</p>
-            </div>
-            <div class="stat-card">
-              <p class="stat-label">Percentage</p>
-              <p id="res-percentage" class="stat-value">—</p>
-            </div>
-            <div class="stat-card">
-              <p class="stat-label">Status</p>
-              <p id="res-status" class="stat-value">Submitted</p>
-            </div>
-          </div>
-          <div class="card-actions" style="margin-top: 1rem;">
-            <a id="back-to-class-link" href="/student/courses.html" class="btn btn-secondary btn-sm">Back to Classroom</a>
-            <a href="/student/profile.html" class="btn btn-primary btn-sm">View Marks History</a>
-          </div>
-        </section>
-
-        <form id="assessment-form" class="status-list hidden"></form>
-        <div id="assessment-results-list" class="status-list hidden"></div>
-      </main>
-    </div>
-  </div>
-
-  <script type="module" src="/js/assessment.js"></script>
-</body>
+      </div>
+    </main>
+    <script type="module" src="/js/assessment.js"></script>
+  </body>
 </html>

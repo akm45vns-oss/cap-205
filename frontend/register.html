@@ -1,133 +1,125 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Create Account — Adaptive Learning System</title>
-  <link rel="stylesheet" href="/css/style.css" />
-  <link rel="stylesheet" href="/css/auth.css" />
-  <link rel="stylesheet" href="/css/responsive.css" />
-  <script src="/assets/vendor/lucide.min.js" defer></script>
-</head>
-<body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a href="/" class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <i data-lucide="graduation-cap" width="20" height="20"></i>
-        </span>
-        <span>Adaptive Learning System</span>
-      </a>
-      <div class="nav-actions" style="display: flex;">
-        <a href="/" class="btn btn-secondary btn-sm">Home</a>
-        <a href="/login.html" class="btn btn-primary btn-sm">Login</a>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Create your account · Adaptive Learning System</title>
+    <link rel="icon" href="/assets/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/vendor/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/public.css" />
+    <link rel="stylesheet" href="/css/auth.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="mast container">
+        <a class="brand" href="/" aria-label="Adaptive Learning System home"
+          ><img width="33" height="33" src="/assets/mark.svg" alt="" />Adaptive<span>Learning</span></a
+        ><a href="/login.html" class="btn">Sign in</a>
       </div>
-    </div>
-  </header>
-
-  <main class="auth-main">
-    <section class="auth-card" aria-labelledby="register-heading">
-      <div class="auth-header">
-        <h1 id="register-heading" class="auth-title">Create Account</h1>
-        <p class="auth-subtitle">Choose your role to register as a Student or Teacher.</p>
-      </div>
-
-      <div id="auth-error" class="alert alert-error hidden" role="alert"></div>
-
-      <form id="register-form" novalidate>
-        <div class="form-group">
-          <label for="account_role" class="form-label">Register As</label>
-          <select id="account_role" name="account_role" class="form-input">
-            <option value="student">Student</option>
-            <option value="teacher">Teacher</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="full_name" class="form-label">Full Name</label>
-          <input
-            id="full_name"
-            name="full_name"
-            type="text"
-            class="form-input"
-            placeholder="Enter your full name"
-            autocomplete="name"
-            required
-          />
-        </div>
-
-        <div class="form-group">
-          <label for="email" class="form-label">Email Address</label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            class="form-input"
-            placeholder="you@example.com"
-            autocomplete="email"
-            required
-          />
-        </div>
-
-        <div class="form-group">
-          <label for="password" class="form-label">Password</label>
-          <div class="password-wrap">
-            <input
-              id="password"
-              name="password"
-              type="password"
-              class="form-input"
-              placeholder="Minimum 6 characters"
-              autocomplete="new-password"
-              required
-              minlength="6"
-            />
-            <button
-              type="button"
-              class="toggle-password-btn"
-              data-target="password"
-              aria-label="Toggle password visibility"
-            >
-              Show
-            </button>
+    </header>
+    <main class="auth-main container">
+      <section class="auth-card">
+        <h1>Create your account</h1>
+        <p>Choose how you’ll use Adaptive Learning.</p>
+        <div id="auth-error" class="alert hidden" role="alert"></div>
+        <form id="register-form">
+          <div class="form-group">
+            <label for="account_role" class="form-label">Account type</label>
+            <select id="account_role" name="account_role" class="form-input">
+              <option value="student">Student</option>
+              <option value="teacher">Teacher</option>
+            </select>
           </div>
-        </div>
-
-        <div class="form-group">
-          <label for="confirm_password" class="form-label">Confirm Password</label>
-          <div class="password-wrap">
+          <div class="form-group">
+            <label for="full_name" class="form-label">Full name</label>
             <input
-              id="confirm_password"
-              name="confirm_password"
-              type="password"
+              id="full_name"
+              name="full_name"
+              type="text"
               class="form-input"
-              placeholder="Re-enter password"
-              autocomplete="new-password"
+              placeholder="Enter your full name"
+              autocomplete="name"
               required
-              minlength="6"
             />
-            <button
-              type="button"
-              class="toggle-password-btn"
-              data-target="confirm_password"
-              aria-label="Toggle confirm password visibility"
-            >
-              Show
-            </button>
           </div>
-        </div>
 
-        <button id="register-submit-btn" type="submit" class="btn btn-primary auth-submit">
-          Create Account
-        </button>
-      </form>
+          <div class="form-group">
+            <label for="email" class="form-label">Email</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              class="form-input"
+              placeholder="you@example.com"
+              autocomplete="email"
+              required
+            />
+          </div>
 
-      <p class="auth-footer">
-        Already registered? <a href="/login.html">Sign in here</a>
-      </p>
-    </section>
-  </main>
+          <div class="form-group">
+            <label for="password" class="form-label">Password</label>
+            <div class="password-wrap">
+              <input
+                id="password"
+                name="password"
+                type="password"
+                class="form-input"
+                placeholder="Minimum 6 characters"
+                autocomplete="new-password"
+                required
+                minlength="6"
+              />
+              <button
+                type="button"
+                class="toggle-password-btn"
+                data-target="password"
+                aria-label="Toggle password visibility"
+              >
+                Show
+              </button>
+            </div>
+          </div>
 
-  <script type="module" src="/js/auth.js"></script>
-</body>
+          <div class="form-group">
+            <label for="confirm_password" class="form-label">Confirm password</label>
+            <div class="password-wrap">
+              <input
+                id="confirm_password"
+                name="confirm_password"
+                type="password"
+                class="form-input"
+                placeholder="Re-enter password"
+                autocomplete="new-password"
+                required
+                minlength="6"
+              />
+              <button
+                type="button"
+                class="toggle-password-btn"
+                data-target="confirm_password"
+                aria-label="Toggle confirm password visibility"
+              >
+                Show
+              </button>
+            </div>
+          </div>
+
+          <button id="register-submit-btn" type="submit" class="btn btn-primary auth-submit">
+            Create account
+          </button>
+        </form>
+        <p class="auth-footer">Already registered? <a href="/login.html">Sign in</a></p>
+      </section>
+      <img
+        class="study"
+        src="/assets/study.webp"
+        width="1536"
+        height="1024"
+        alt=""
+        fetchpriority="high"
+      />
+    </main>
+    <script type="module" src="/js/auth.js"></script>
+  </body>
 </html>
-

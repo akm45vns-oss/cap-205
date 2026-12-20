@@ -54,7 +54,7 @@ function initLoginForm() {
     } catch (error) {
       showError(error.message || "Login failed. Please check your credentials.");
       submitBtn.disabled = false;
-      submitBtn.textContent = "Sign In";
+      submitBtn.textContent = "Sign in";
     }
   });
 }
@@ -91,21 +91,23 @@ function initRegisterForm() {
         password,
       });
       window.location.href =
-        data.redirect_url || (role === "teacher" ? "/teacher/dashboard.html" : "/student/dashboard.html");
+        data.redirect_url ||
+        (role === "teacher" ? "/teacher/dashboard.html" : "/student/dashboard.html");
     } catch (error) {
       showError(error.message || "Registration failed.");
       submitBtn.disabled = false;
-      submitBtn.textContent = "Create Account";
+      submitBtn.textContent = "Create account";
     }
   });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  if (window.lucide) {
-    window.lucide.createIcons();
-  }
+  if (
+    new URLSearchParams(location.search).get("role") === "teacher" &&
+    document.getElementById("account_role")
+  )
+    document.getElementById("account_role").value = "teacher";
   initPasswordToggles();
   initLoginForm();
   initRegisterForm();
 });
-

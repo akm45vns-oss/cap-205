@@ -3,19 +3,9 @@
  * Verifies admin role, loads registered users, and supports activate/deactivate.
  */
 
-import {
-  fetchAdminUsers,
-  fetchCurrentUser,
-  fetchSystemHealth,
-  logoutUser,
-  updateUserStatus,
-} from "./api.js";
+import { fetchAdminUsers, fetchSystemHealth, updateUserStatus } from "./api.js";
 
-const ROLE_DASHBOARDS = {
-  student: "/student/dashboard.html",
-  teacher: "/teacher/dashboard.html",
-  admin: "/admin/dashboard.html",
-};
+import { workspace } from "./ui.js";
 
 let currentAdminId = null;
 
@@ -85,10 +75,7 @@ function renderUsersTable(users) {
 async function loadAdminUsers() {
   const feedback = document.getElementById("admin-feedback");
   try {
-    const [summary, health] = await Promise.all([
-      fetchAdminUsers(),
-      fetchSystemHealth(),
-    ]);
+    const [summary, health] = await Promise.all([fetchAdminUsers(), fetchSystemHealth()]);
     document.getElementById("stat-total-users").textContent = String(summary.total_users);
     document.getElementById("stat-student-count").textContent = String(summary.student_count);
     document.getElementById("stat-teacher-count").textContent = String(summary.teacher_count);
@@ -110,43 +97,8 @@ async function loadAdminUsers() {
   }
 }
 
-async function initAdminDashboard() {
-  try {
-    const user = await fetchCurrentUser();
-    if (user.role !== "admin") {
-      window.location.href = ROLE_DASHBOARDS[user.role] || "/login.html";
-      return;
-    }
-
-    currentAdminId = user.id;
-    document.getElementById("welcome-heading").textContent = `Welcome, ${user.full_name}`;
-    document.getElementById("user-meta").textContent = `${user.email} • Role: ${user.role}`;
-    await loadAdminUsers();
-  } catch (_err) {
-    window.location.href = "/login.html";
-  }
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  if (window.lucide) {
-    window.lucide.createIcons();
-  }
-  initAdminDashboard();
-
-  const refreshBtn = document.getElementById("refresh-users-btn");
-  if (refreshBtn) {
-    refreshBtn.addEventListener("click", loadAdminUsers);
-  }
-
-  const logoutBtn = document.getElementById("logout-btn");
-  if (logoutBtn) {
-    logoutBtn.addEventListener("click", async () => {
-      try {
-        await logoutUser();
-      } finally {
-        window.location.href = "/login.html";
-      }
-    });
-  }
+workspace("admin", async (_, user) => {
+  currentAdminId = user.id;
+  document.getElementById("refresh-users-btn").onclick = loadAdminUsers;
+  await loadAdminUsers();
 });
-

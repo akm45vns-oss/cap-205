@@ -1,659 +1,341 @@
-/**
- * Student Portal Controller
- * Handles dashboard, courses listing, course detail (topics), and quiz history.
- */
-
 import {
   enrollInCourse,
-  fetchCurrentUser,
   fetchStudentCourseDetail,
   fetchStudentCourses,
   fetchStudentHistory,
   fetchStudentProgress,
+  fetchStudentProfile,
   fetchStudentQuestionSets,
   joinClassroomByCode,
-  logoutUser,
   startQuestionSet,
   startQuizSession,
 } from "./api.js";
+import {
+  $,
+  esc,
+  icon,
+  param,
+  showError,
+  workspace,
+  tabs,
+  courseIcon,
+  initials,
+  date,
+  empty,
+  toast,
+  sidebarCourses,
+} from "./ui.js";
 
-const ROLE_DASHBOARDS = {
-  student: "/student/dashboard.html",
-  teacher: "/teacher/dashboard.html",
-  admin: "/admin/dashboard.html",
-};
+const pct = (val) => (val == null ? "—" : val + "%");
+const mastery = (val) => (val == null ? "—" : pct(Math.round(val * 100)));
+const classUrl = (id) => `course.html?id=${id}`;
+const quizUrl = (item) =>
+  `${item.status === "completed" ? "results" : "quiz"}.html?session_id=${item.session_id}`;
 
-function getQueryParam(name) {
-  return new URLSearchParams(window.location.search).get(name);
+function joinButton(course) {
+  if (course.is_enrolled || course.enrollment_status === "approved")
+    return `<a class="btn btn-sm plain" href="${classUrl(course.id)}#topics">${icon("play")} Practice</a><a class="btn btn-sm" href="${classUrl(course.id)}">Open class ${icon("arrow-right")}</a>`;
+  if (course.enrollment_status === "pending")
+    return `<span class="badge badge-warning">${icon("clock-3")}Pending approval</span>`;
+  const rejected = course.enrollment_status === "rejected";
+  return `${rejected ? '<span class="badge badge-error">Declined</span>' : ""}<button class="btn btn-sm primary" data-enroll="${course.id}">${rejected ? "Request again" : "Request to join"}</button>`;
 }
-
-function createCourseCard(course, onEnrollSuccess) {
-  const card = document.createElement("article");
-  card.className = "card course-card";
-
-  const top = document.createElement("div");
-  const title = document.createElement("h3");
-  title.className = "feature-title";
-  title.textContent = course.title;
-
-  const meta = document.createElement("p");
-  meta.className = "topbar-subtitle";
-  meta.style.marginBottom = "0.5rem";
-  meta.textContent = `Instructor: ${course.teacher_name} • ${course.topic_count} topics`;
-
-  const desc = document.createElement("p");
-  desc.className = "feature-text";
-  desc.textContent = course.description || "No description provided.";
-  top.append(title, meta, desc);
-
-  const actions = document.createElement("div");
-  actions.className = "card-actions";
-
-  if (course.enrollment_status === "approved" || course.is_enrolled) {
-    const badge = document.createElement("span");
-    badge.className = "badge badge-success";
-    badge.textContent = "Approved";
-
-    const openLink = document.createElement("a");
-    openLink.href = `/student/course.html?id=${course.id}`;
-    openLink.className = "btn btn-primary btn-sm";
-    openLink.textContent = "Open Classroom";
-    actions.append(badge, openLink);
-  } else if (course.enrollment_status === "pending") {
-    const badge = document.createElement("span");
-    badge.className = "badge badge-warning";
-    badge.textContent = "Pending Approval";
-    actions.appendChild(badge);
-  } else {
-    if (course.enrollment_status === "rejected") {
-      const badge = document.createElement("span");
-      badge.className = "badge badge-error";
-      badge.textContent = "Rejected";
-      actions.appendChild(badge);
+function courseCard(c) {
+  return `<article class="card course-card" data-course="${c.id}">
+   <div class="between">${courseIcon(c.title)}<span class="small muted">${c.topic_count} topics</span></div>
+   <h3>${c.is_enrolled ? `<a href="${classUrl(c.id)}">${esc(c.title)}</a>` : esc(c.title)}</h3>
+   <p class="clamp">${esc(c.description)}</p>
+   <div class="between"><small class="muted">${esc(c.teacher_name)}</small><div class="actions" data-join>${joinButton(c)}</div></div></article>`;
+}
+function enrollmentActions(courses) {
+  const pending = new Set();
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-enroll]");
+    if (!btn) return;
+    const course = courses.find((c) => c.id === Number(btn.dataset.enroll));
+    if (pending.has(course.id)) return;
+    const old = course.enrollment_status;
+    const refresh = () =>
+      document
+        .querySelectorAll(`[data-course="${course.id}"] [data-join]`)
+        .forEach((el) => (el.innerHTML = joinButton(course)));
+    pending.add(course.id);
+    course.enrollment_status = "pending";
+    refresh();
+    try {
+      const result = await enrollInCourse(course.id);
+      course.enrollment_status = result.status;
+      toast("Request sent to your teacher.");
+    } catch (err) {
+      course.enrollment_status = old;
+      showError(err);
+    } finally {
+      pending.delete(course.id);
+      refresh();
     }
-    const enrollBtn = document.createElement("button");
-    enrollBtn.type = "button";
-    enrollBtn.className = "btn btn-primary btn-sm";
-    enrollBtn.textContent =
-      course.enrollment_status === "rejected" ? "Request Again" : "Request Enrollment";
-    enrollBtn.addEventListener("click", async () => {
-      enrollBtn.disabled = true;
-      enrollBtn.textContent = "Sending...";
-      try {
-        await enrollInCourse(course.id);
-        const fb = document.getElementById("page-feedback");
-        if (fb) {
-          fb.textContent = "Enrollment request sent. Waiting for teacher approval.";
-          fb.classList.remove("hidden");
-        }
-        await onEnrollSuccess();
-      } catch (err) {
-        enrollBtn.disabled = false;
-        enrollBtn.textContent = "Request Enrollment";
-        const fb = document.getElementById("page-feedback");
-        if (fb) {
-          fb.textContent = err.message;
-          fb.classList.remove("hidden");
-        }
-      }
-    });
-    actions.appendChild(enrollBtn);
-  }
-
-  card.append(top, actions);
-  return card;
+  });
 }
 
-async function renderDashboard() {
-  const [courses, history, progress] = await Promise.all([
-    fetchStudentCourses(),
-    fetchStudentHistory(),
-    fetchStudentProgress(),
-  ]);
-
-  const enrolled = courses.filter((c) => c.is_enrolled);
-  document.getElementById("stat-enrolled-courses").textContent = String(enrolled.length);
-  document.getElementById("stat-overall-mastery").textContent =
-    progress.overall_mastery !== null ? `${Math.round(progress.overall_mastery * 100)}%` : "Not assessed";
-  document.getElementById("stat-total-attempts").textContent = String(progress.total_attempts);
-  document.getElementById("stat-accuracy").textContent =
-    progress.accuracy_percentage !== null ? `${progress.accuracy_percentage}%` : "—";
-
-  // Personalised Recommendation Card
-  const recBox = document.getElementById("recommendation-box");
-  const recBadge = document.getElementById("rec-difficulty-badge");
-  recBox.textContent = "";
-  const topRec = progress.top_recommendation;
-  if (!topRec) {
-    recBadge.textContent = "—";
-    const p = document.createElement("p");
-    p.className = "status-note";
-    p.textContent = "Enroll in a course with questions to receive personalised recommendations.";
-    recBox.appendChild(p);
-  } else {
-    recBadge.textContent = `${topRec.recommended_difficulty.toUpperCase()} DIFFICULTY`;
-    recBadge.className = `badge badge-${topRec.recommended_difficulty}`;
-
-    const title = document.createElement("p");
-    title.style.fontWeight = "700";
-    title.style.color = "var(--color-navy-900)";
-    title.style.marginBottom = "0.35rem";
-    const masteryText =
-      topRec.mastery_probability !== null
-        ? `${Math.round(topRec.mastery_probability * 100)}% estimated mastery`
-        : "Not attempted yet";
-    title.textContent = `${topRec.course_title} — ${topRec.topic_title} (${masteryText})`;
-
-    const reason = document.createElement("p");
-    reason.className = "feature-text";
-    reason.style.marginBottom = "0.75rem";
-    reason.textContent = topRec.reason;
-
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "btn btn-primary btn-sm";
-    btn.textContent = "Start Adaptive Practice";
-    btn.addEventListener("click", async () => {
-      btn.disabled = true;
-      btn.textContent = "Starting...";
-      try {
-        const sess = await startQuizSession(topRec.topic_id);
-        window.location.href = `/student/quiz.html?session_id=${sess.session_id}`;
-      } catch (err) {
-        btn.disabled = false;
-        btn.textContent = "Start Adaptive Practice";
-        window.alert(err.message);
-      }
-    });
-
-    recBox.append(title, reason, btn);
-  }
-
-  // Weak vs Strong summary & Topic-wise Mastery Progress Bars
-  const summaryEl = document.getElementById("weak-strong-summary");
-  summaryEl.textContent =
-    `Weak: ${progress.weak_topics.length} • Strong: ${progress.strong_topics.length} • Unattempted: ${progress.unattempted_topics.length}`;
-
-  const masteryList = document.getElementById("topic-mastery-list");
-  masteryList.textContent = "";
-  if (progress.all_topics.length === 0) {
-    const p = document.createElement("p");
-    p.className = "status-note";
-    p.textContent = "No enrolled topics found.";
-    masteryList.appendChild(p);
-  } else {
-    progress.all_topics.forEach((item) => {
-      const row = document.createElement("div");
-      row.className = "mastery-row";
-
-      const head = document.createElement("div");
-      head.className = "mastery-row-head";
-      const label = document.createElement("span");
-      label.textContent = `${item.course_title}: ${item.topic_title}`;
-      label.style.fontWeight = "600";
-
-      const right = document.createElement("span");
-      let fillClass = "mastery-fill-unattempted";
-      let widthPct = 0;
-
-      if (item.total_attempts === 0 || item.mastery_probability === null) {
-        right.textContent = "Unattempted (Needs initial assessment)";
-        right.style.color = "var(--color-text-muted)";
-      } else {
-        const pct = Math.round(item.mastery_probability * 100);
-        widthPct = pct;
-        right.textContent = `${pct}% mastery (${item.correct_attempts}/${item.total_attempts} correct)`;
-        if (pct < 40) fillClass = "mastery-fill-low";
-        else if (pct < 75) fillClass = "mastery-fill-medium";
-        else fillClass = "mastery-fill-high";
-      }
-
-      head.append(label, right);
-
-      const track = document.createElement("div");
-      track.className = "mastery-track";
-      const fill = document.createElement("div");
-      fill.className = `mastery-fill ${fillClass}`;
-      fill.style.width = `${widthPct}%`;
-      track.appendChild(fill);
-
-      row.append(head, track);
-      masteryList.appendChild(row);
-    });
-  }
-
-  const coursesContainer = document.getElementById("enrolled-courses-list");
-  coursesContainer.textContent = "";
-  if (enrolled.length === 0) {
-    const p = document.createElement("p");
-    p.className = "status-note";
-    p.textContent = "You are not enrolled in any courses yet. Browse courses to get started.";
-    coursesContainer.appendChild(p);
-  } else {
-    enrolled.forEach((c) => {
-      coursesContainer.appendChild(createCourseCard(c, renderDashboard));
-    });
-  }
-
-  const tbody = document.getElementById("recent-history-body");
-  tbody.textContent = "";
-  const recent = history.slice(0, 5);
-  if (recent.length === 0) {
-    const row = document.createElement("tr");
-    const cell = document.createElement("td");
-    cell.colSpan = 5;
-    cell.textContent = "No quiz attempts yet. Open an enrolled course to start a quiz.";
-    row.appendChild(cell);
-    tbody.appendChild(row);
-  } else {
-    recent.forEach((item) => {
-      const row = document.createElement("tr");
-      const c1 = document.createElement("td");
-      c1.textContent = item.course_title;
-      const c2 = document.createElement("td");
-      c2.textContent = item.topic_title;
-      const c3 = document.createElement("td");
-      c3.textContent = `${item.correct_answers}/${item.total_questions} (${item.score_percentage}%)`;
-      const c4 = document.createElement("td");
-      c4.textContent = item.status;
-      const c5 = document.createElement("td");
-      const link = document.createElement("a");
-      link.className = "btn btn-secondary btn-sm";
-      if (item.status === "completed") {
-        link.href = `/student/results.html?session_id=${item.session_id}`;
-        link.textContent = "Results";
-      } else {
-        link.href = `/student/quiz.html?session_id=${item.session_id}`;
-        link.textContent = "Resume";
-      }
-      c5.appendChild(link);
-      row.append(c1, c2, c3, c4, c5);
-      tbody.appendChild(row);
-    });
-  }
+async function dashboard() {
+  const classrooms = fetchStudentCourses().then((courses) => {
+    const enrolled = courses.filter((c) => c.is_enrolled);
+    $("stat-enrolled-courses").textContent = enrolled.length;
+    sidebarCourses(enrolled, "student");
+    $("my-classes").textContent = enrolled.length ? "My classrooms" : "Explore classrooms";
+    $("enrolled-courses-list").innerHTML =
+      (enrolled.length ? enrolled : courses).slice(0, 3).map(courseCard).join("") ||
+      empty("No classrooms yet", "Join with a code from your teacher.");
+    enrollmentActions(courses);
+    return courses;
+  });
+  const recent = fetchStudentHistory().then((items) => {
+    $("recent-practice").innerHTML =
+      items
+        .slice(0, 5)
+        .map(
+          (
+            item,
+          ) => `<a class="status-row" href="${quizUrl(item)}"><div><strong>${esc(item.topic_title)}</strong><p>${esc(item.course_title)} · ${date(item.started_at)}</p></div>
+     <b>${item.status === "completed" ? pct(item.score_percentage) : "Resume"}</b>${icon("chevron-right")}</a>`,
+        )
+        .join("") || empty("No quizzes yet", "Your recent scores will appear here.", "history");
+    return items.find((i) => i.status === "in_progress");
+  });
+  const [courses, resume, progress] = await Promise.all([classrooms, recent, fetchStudentProgress()]);
+  $("stat-overall-mastery").textContent = mastery(progress.overall_mastery);
+  $("stat-total-attempts").textContent = progress.total_attempts;
+  $("stat-accuracy").textContent = pct(progress.accuracy_percentage);
+  const rec = progress.top_recommendation;
+  const waiting = courses.some((c) => c.enrollment_status === "pending");
+  const next = resume || rec;
+  const title =
+    next?.topic_title ||
+    (waiting
+      ? "Request sent"
+      : courses.some((c) => c.is_enrolled)
+        ? "Explore your classrooms"
+        : "Join your first classroom");
+  const detail = next
+    ? next.course_title
+    : waiting
+      ? "Your teacher needs to approve your request before you start."
+      : "Choose a classroom to find practice topics and question sets.";
+  const action = resume
+    ? `<a href="${quizUrl(resume)}" class="btn primary">${icon("play")} Resume quiz</a>`
+    : rec
+      ? practice(rec.topic_id, "Start practice", true)
+      : `<a href="courses.html" class="btn primary">Browse classrooms ${icon("arrow-right")}</a>`;
+  $("recommendation-box").innerHTML =
+    `<div class="next-copy"><span class="kicker">${icon("target")}${resume ? "Continue practice" : rec ? "Suggested practice" : "Get started"}</span>
+   <h2>${esc(title)}</h2><p>${esc(detail)}${!resume && rec ? " · " + esc(rec.recommended_difficulty) : ""}</p>${action}</div>
+   <img src="/assets/study.webp" width="1536" height="1024" alt="">`;
+  const all = progress.all_topics;
+  $("topic-mastery-list").innerHTML =
+    all
+      .map(
+        (
+          t,
+        ) => `<div class="mastery"><div class="between"><strong>${esc(t.topic_title)}</strong><span>${t.total_attempts ? mastery(t.mastery_probability) : "New"}</span></div>
+     <p>${esc(t.course_title)} ${t.total_attempts ? `· ${t.correct_attempts}/${t.total_attempts} correct` : ""}</p>
+     <progress max="1" value="${t.total_attempts ? t.mastery_probability : 0}" aria-label="Estimated mastery"></progress></div>`,
+      )
+      .join("") ||
+    empty("No topics to track yet", "Start practicing in an approved classroom.", "target");
+  if (all.length)
+    $("weak-strong-summary").textContent =
+      `${progress.weak_topics.length} to revisit · ${progress.strong_topics.length} strong · ${progress.unattempted_topics.length} new`;
 }
-
-async function renderAllCourses() {
-  let currentQuery = "";
-  const grid = document.getElementById("all-courses-grid");
-  const fb = document.getElementById("page-feedback");
-
-  const loadList = async () => {
-    const courses = await fetchStudentCourses(currentQuery);
-    grid.textContent = "";
-    if (courses.length === 0) {
-      const p = document.createElement("p");
-      p.className = "status-note";
-      p.textContent = currentQuery
-        ? "No classrooms match your search."
-        : "No classrooms are available yet.";
-      grid.appendChild(p);
-      return;
-    }
-    courses.forEach((course) => {
-      grid.appendChild(createCourseCard(course, loadList));
-    });
-  };
-
-  await loadList();
-
-  const joinForm = document.getElementById("join-code-form");
-  if (joinForm) {
-    joinForm.onsubmit = async (e) => {
-      e.preventDefault();
-      const input = document.getElementById("join-code-input");
-      const code = input.value.trim();
-      if (!code) return;
-      try {
-        await joinClassroomByCode(code);
-        input.value = "";
-        if (fb) {
-          fb.textContent = `Join request sent for code ${code.toUpperCase()}. Waiting for teacher approval.`;
-          fb.classList.remove("hidden");
-        }
-        await loadList();
-      } catch (err) {
-        if (fb) {
-          fb.textContent = err.message;
-          fb.classList.remove("hidden");
-        }
-      }
-    };
-  }
-
-  const searchForm = document.getElementById("search-courses-form");
-  if (searchForm) {
-    searchForm.onsubmit = async (e) => {
-      e.preventDefault();
-      currentQuery = document.getElementById("search-courses-input").value.trim();
-      await loadList();
-    };
-  }
-}
-
-async function renderCourseDetail() {
-  const courseId = getQueryParam("id");
-  if (!courseId) {
-    window.location.href = "/student/courses.html";
-    return;
-  }
-  const detail = await fetchStudentCourseDetail(courseId);
-
-  document.getElementById("course-title").textContent = detail.title;
-  document.getElementById("course-subtitle").textContent =
-    detail.description || `Instructor: ${detail.teacher_name}`;
-
-  const codeBadge = document.getElementById("course-code-badge");
-  if (codeBadge && detail.class_code) {
-    codeBadge.textContent = `Code: ${detail.class_code}`;
-    codeBadge.classList.remove("hidden");
-  }
-
-  const lockCard = document.getElementById("approval-lock-card");
-  const setsSection = document.getElementById("question-sets-section");
-  const topicsSection = document.getElementById("topics-section");
-
-  if (detail.enrollment_status !== "approved") {
-    if (lockCard) lockCard.classList.remove("hidden");
-    if (setsSection) setsSection.classList.add("hidden");
-    if (topicsSection) topicsSection.classList.add("hidden");
-
-    const lockBadge = document.getElementById("lock-status-badge");
-    const lockMsg = document.getElementById("approval-lock-msg");
-    const lockBtn = document.getElementById("lock-request-btn");
-    if (detail.enrollment_status === "pending") {
-      lockBadge.textContent = "Pending Approval";
-      lockBadge.className = "badge badge-warning";
-      lockMsg.textContent =
-        "Your enrollment request is awaiting teacher approval. Classroom topics and graded question sets will unlock once approved.";
-      lockBtn.classList.add("hidden");
-    } else if (detail.enrollment_status === "rejected") {
-      lockBadge.textContent = "Rejected";
-      lockBadge.className = "badge badge-error";
-      lockMsg.textContent =
-        "Your previous enrollment request was rejected. You may submit a new request if needed.";
-      lockBtn.textContent = "Request Enrollment Again";
-      lockBtn.classList.remove("hidden");
-    } else {
-      lockBadge.textContent = "Not Enrolled";
-      lockBadge.className = "badge badge-info";
-      lockMsg.textContent =
-        "Request enrollment in this classroom to access its topics and question sets after teacher approval.";
-      lockBtn.classList.remove("hidden");
-    }
-    lockBtn.onclick = async () => {
-      lockBtn.disabled = true;
-      try {
-        await enrollInCourse(detail.id);
-        await renderCourseDetail();
-      } catch (err) {
-        lockBtn.disabled = false;
-        const fb = document.getElementById("page-feedback");
-        if (fb) {
-          fb.textContent = err.message;
-          fb.classList.remove("hidden");
-        }
-      }
-    };
-    return;
-  }
-
-  if (lockCard) lockCard.classList.add("hidden");
-  if (setsSection) setsSection.classList.remove("hidden");
-  if (topicsSection) topicsSection.classList.remove("hidden");
-
-  const [progress, questionSets] = await Promise.all([
-    fetchStudentProgress(),
-    fetchStudentQuestionSets(courseId),
-  ]);
-  const progressByTopic = new Map(
-    (progress.all_topics || []).map((t) => [t.topic_id, t])
+async function browse() {
+  const courses = await fetchStudentCourses();
+  enrollmentActions(courses);
+  sidebarCourses(
+    courses.filter((c) => c.is_enrolled),
+    "student",
   );
-
-  // Render Published Question Sets
-  const setsGrid = document.getElementById("question-sets-grid");
-  if (setsGrid) {
-    setsGrid.textContent = "";
-    if (questionSets.length === 0) {
-      const p = document.createElement("p");
-      p.className = "status-note";
-      p.textContent = "No graded question sets have been published for this classroom yet.";
-      setsGrid.appendChild(p);
-    } else {
-      questionSets.forEach((qs) => {
-        const card = document.createElement("article");
-        card.className = "card course-card";
-
-        const top = document.createElement("div");
-        const t = document.createElement("h3");
-        t.className = "feature-title";
-        t.textContent = qs.title;
-
-        const meta = document.createElement("p");
-        meta.className = "topbar-subtitle";
-        meta.style.marginBottom = "0.5rem";
-        const bestText =
-          qs.best_marks !== null
-            ? ` • Best: ${qs.best_marks}/${qs.total_marks} (${qs.best_percentage}%)`
-            : "";
-        meta.textContent = `${qs.question_count} questions • ${qs.total_marks} marks${bestText}`;
-
-        const desc = document.createElement("p");
-        desc.className = "feature-text";
-        desc.textContent = qs.description || "Published classroom assessment.";
-        top.append(t, meta, desc);
-
-        const actions = document.createElement("div");
-        actions.className = "card-actions";
-        const attemptBtn = document.createElement("button");
-        attemptBtn.type = "button";
-        attemptBtn.className = "btn btn-primary btn-sm";
-        attemptBtn.textContent = qs.attempts_count > 0 ? "Attempt Again" : "Attempt Question Set";
-        attemptBtn.onclick = async () => {
-          attemptBtn.disabled = true;
-          attemptBtn.textContent = "Opening...";
-          try {
-            const started = await startQuestionSet(qs.id);
-            window.location.href = `/student/assessment.html?submission_id=${started.submission_id}`;
-          } catch (err) {
-            attemptBtn.disabled = false;
-            attemptBtn.textContent = "Attempt Question Set";
-            const fb = document.getElementById("page-feedback");
-            if (fb) {
-              fb.textContent = err.message;
-              fb.classList.remove("hidden");
-            }
-          }
-        };
-        actions.appendChild(attemptBtn);
-
-        if (qs.latest_submission_id) {
-          const viewLink = document.createElement("a");
-          viewLink.href = `/student/assessment.html?submission_id=${qs.latest_submission_id}`;
-          viewLink.className = "btn btn-secondary btn-sm";
-          viewLink.textContent = qs.latest_status === "submitted" ? "Latest Result" : "Resume";
-          actions.appendChild(viewLink);
-        }
-
-        card.append(top, actions);
-        setsGrid.appendChild(card);
-      });
+  const grid = $("all-courses-grid"),
+    input = $("search-courses-input"),
+    status = $("course-filter");
+  const cards = new Map();
+  function display() {
+    const query = input.value.trim().toLowerCase();
+    for (const c of courses) {
+      if (!cards.has(c.id)) {
+        grid.insertAdjacentHTML("beforeend", courseCard(c));
+        cards.set(c.id, grid.lastElementChild);
+      }
+      const available = status.value === "none" && c.enrollment_status === "rejected";
+      cards.get(c.id).hidden =
+        (!available && status.value && status.value !== c.enrollment_status) ||
+        ![c.title, c.teacher_name, c.description, c.class_code].join(" ").toLowerCase().includes(query);
     }
+    $("no-courses").hidden = [...cards.values()].some((c) => !c.hidden);
   }
+  grid.innerHTML = `<div id="no-courses">${empty(courses.length ? "No matching classrooms" : "No classes available yet", courses.length ? "Try another search or filter." : "You can still use a class code.", "search")}</div>`;
+  input.oninput = status.onchange = display;
+  display();
+  $("join-code-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const code = $("join-code-input").value.trim().toUpperCase();
+    if (!code) return;
+    const btn = e.target.querySelector("button");
+    btn.disabled = true;
+    btn.textContent = "Sending request…";
+    $("join-error").hidden = true;
+    try {
+      const r = await joinClassroomByCode(code);
+      const course = courses.find((c) => c.id === r.course_id);
+      if (course) {
+        course.enrollment_status = r.status;
+        cards.get(course.id).querySelector("[data-join]").innerHTML = joinButton(course);
+        status.value = "";
+        input.value = "";
+        display();
+      } else location.reload();
+      $("join").close();
+      e.target.reset();
+      toast("Request sent to your teacher.");
+    } catch (err) {
+      $("join-error").hidden = false;
+      $("join-error").textContent = err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Send request";
+    }
+  };
+}
 
-  const badge = document.getElementById("enroll-status-badge");
-  badge.textContent = "Approved";
-  badge.className = "badge badge-success";
+function practice(id, label = "Practice", primary = false, disabled = false) {
+  return `<button data-topic="${id}" class="btn ${primary ? "primary" : "btn-sm"}" ${disabled ? "disabled" : ""}>${icon("play")}${label}</button>`;
+}
 
-  const grid = document.getElementById("topics-grid");
-  grid.textContent = "";
-  if (detail.topics.length === 0) {
-    const p = document.createElement("p");
-    p.className = "status-note";
-    p.textContent = "No topics have been added to this course yet.";
-    grid.appendChild(p);
+async function classroom() {
+  const id = Number(param("id"));
+  if (!id) return location.replace("courses.html");
+  const course = await fetchStudentCourseDetail(id);
+  $("course-title").textContent = course.title;
+  $("course-code-badge").textContent = course.class_code;
+  $("course-code-badge").hidden = !course.class_code;
+  const approved = course.enrollment_status === "approved";
+  $("course-info").innerHTML = `<div class="status-row" data-course="${id}">${courseIcon(course.title)}
+  <div><strong>${esc(course.teacher_name)}</strong><p>${esc(course.description)}</p>
+  ${approved ? "" : "<p>Your teacher must approve your request before you can start.</p>"}</div>
+  <div data-join>${approved ? '<span class="badge badge-success">Enrolled</span>' : joinButton(course)}</div></div>`;
+  if (!approved) {
+    enrollmentActions([course]);
     return;
   }
-
-  detail.topics.forEach((topic) => {
-    const card = document.createElement("article");
-    card.className = "card course-card";
-    const topicProg = progressByTopic.get(topic.id);
-
-    const top = document.createElement("div");
-    const tTitle = document.createElement("h3");
-    tTitle.className = "feature-title";
-    tTitle.textContent = topic.title;
-
-    const badgesRow = document.createElement("div");
-    badgesRow.className = "card-actions";
-    badgesRow.style.marginBottom = "0.5rem";
-
-    const masteryBadge = document.createElement("span");
-    const diffBadge = document.createElement("span");
-    if (topicProg && topicProg.total_attempts > 0 && topicProg.mastery_probability !== null) {
-      const pct = Math.round(topicProg.mastery_probability * 100);
-      masteryBadge.className = pct < 40 ? "badge badge-error" : pct < 75 ? "badge badge-warning" : "badge badge-success";
-      masteryBadge.textContent = `Mastery: ${pct}%`;
-      diffBadge.className = `badge badge-${topicProg.recommended_difficulty}`;
-      diffBadge.textContent = `Next: ${topicProg.recommended_difficulty}`;
-    } else {
-      masteryBadge.className = "badge badge-info";
-      masteryBadge.textContent = "Unattempted";
-      diffBadge.className = "badge badge-easy";
-      diffBadge.textContent = "Starts: easy";
-    }
-    badgesRow.append(masteryBadge, diffBadge);
-
-    const tMeta = document.createElement("p");
-    tMeta.className = "topbar-subtitle";
-    tMeta.style.marginBottom = "0.5rem";
-    tMeta.textContent = `${topic.question_count} questions available`;
-    const tDesc = document.createElement("p");
-    tDesc.className = "feature-text";
-    tDesc.textContent = topic.description || "Practice questions for this topic.";
-    top.append(tTitle, badgesRow, tMeta, tDesc);
-
-    const actions = document.createElement("div");
-    actions.className = "card-actions";
-    const startBtn = document.createElement("button");
-    startBtn.type = "button";
-    startBtn.className = "btn btn-primary btn-sm";
-    startBtn.textContent = "Start Adaptive Practice";
-    startBtn.disabled = !detail.is_enrolled || topic.question_count === 0;
-    if (!detail.is_enrolled) {
-      startBtn.title = "Enroll in this course first";
-    } else if (topic.question_count === 0) {
-      startBtn.title = "No questions available yet";
-    }
-
-    startBtn.addEventListener("click", async () => {
-      startBtn.disabled = true;
-      startBtn.textContent = "Starting...";
-      try {
-        const session = await startQuizSession(topic.id);
-        window.location.href = `/student/quiz.html?session_id=${session.session_id}`;
-      } catch (err) {
-        startBtn.disabled = false;
-        startBtn.textContent = "Start Practice Quiz";
-        const fb = document.getElementById("page-feedback");
-        if (fb) {
-          fb.textContent = err.message;
-          fb.classList.remove("hidden");
-        }
-      }
+  $("course-content").hidden = false;
+  const loaders = {
+    sets: async () => {
+      const sets = await fetchStudentQuestionSets(id);
+      $("sets").innerHTML =
+        sets
+          .map((s) => {
+            const resume = s.latest_status === "in_progress";
+            return `<article class="status-row"><span class="tile">${icon("clipboard-list")}</span><div>
+          <h3>${esc(s.title)}</h3><p>${s.question_count} questions · ${s.total_marks} marks${s.best_marks != null ? ` · Best ${s.best_marks}/${s.total_marks} (${s.best_percentage}%)` : ""}</p>
+          ${s.description ? `<p>${esc(s.description)}</p>` : ""}</div><div class="actions">
+          ${s.latest_submission_id ? `<a href="assessment.html?submission_id=${s.latest_submission_id}" class="btn btn-sm">${resume ? "Resume" : "View result"}</a>` : ""}
+          ${resume ? "" : `<button class="btn btn-sm" data-set="${s.id}">${s.attempts_count ? "Try again" : "Start set"} ${icon("arrow-right")}</button>`}</div></article>`;
+          })
+          .join("") ||
+        empty(
+          "No question sets yet",
+          "Your teacher’s published sets will appear here.",
+          "clipboard-list",
+        );
+    },
+    topics: async () => {
+      const progress = await fetchStudentProgress();
+      const byTopic = new Map(progress.all_topics.map((t) => [t.topic_id, t]));
+      $("topics").innerHTML =
+        course.topics
+          .map((t) => {
+            const p = byTopic.get(t.id);
+            return `<article class="status-row"><span class="tile">${icon("book-open")}</span><div><h3>${esc(t.title)}</h3>
+        <p>${t.question_count} questions · ${p?.total_attempts ? mastery(p.mastery_probability) + " mastery · " + esc(p.recommended_difficulty) : "Starts easy"}</p>
+        ${t.description ? `<p>${esc(t.description)}</p>` : ""}</div>${practice(t.id, "Practice", false, !t.question_count)}</article>`;
+          })
+          .join("") || empty("No practice topics yet");
+    },
+  };
+  const loaded = new Set();
+  tabs("tabs", (tab) => {
+    if (loaded.has(tab)) return;
+    loaded.add(tab);
+    loaders[tab]().catch((err) => {
+      loaded.delete(tab);
+      $(tab).innerHTML = empty("Couldn’t load this section", "Select the tab to retry.");
+      showError(err);
     });
-
-    actions.appendChild(startBtn);
-    card.append(top, actions);
-    grid.appendChild(card);
   });
 }
-
-async function renderHistoryPage() {
-  const history = await fetchStudentHistory();
-  const tbody = document.getElementById("history-table-body");
-  tbody.textContent = "";
-  if (history.length === 0) {
-    const row = document.createElement("tr");
-    const cell = document.createElement("td");
-    cell.colSpan = 7;
-    cell.textContent = "You have not taken any quizzes yet.";
-    row.appendChild(cell);
-    tbody.appendChild(row);
-    return;
+async function profile() {
+  const prof = await fetchStudentProfile();
+  $("profile-name").textContent = prof.full_name;
+  $("profile-avatar").textContent = initials(prof.full_name);
+  $("profile-meta").textContent = prof.email + " · Joined " + date(prof.created_at);
+  $("prof-approved").textContent = prof.approved_classrooms_count;
+  $("prof-pending").textContent = prof.pending_requests_count;
+  $("prof-sets").textContent = prof.total_sets_attempted;
+  $("prof-marks").textContent = prof.total_marks_possible
+    ? prof.total_marks_earned + " / " + prof.total_marks_possible
+    : "—";
+  $("prof-avg").textContent = pct(prof.average_percentage);
+  const filter = $("marks-filter");
+  function render() {
+    $("profile-history-body").innerHTML =
+      prof.history
+        .filter((i) => !filter.value || (i.kind === "question_set" ? "sets" : "quiz") === filter.value)
+        .map((i) => {
+          const set = i.kind === "question_set";
+          const complete = ["submitted", "completed"].includes(i.status);
+          const href = set
+            ? "assessment.html?submission_id=" + i.record_id
+            : (complete ? "results" : "quiz") + ".html?session_id=" + i.record_id;
+          return `<tr><td><strong>${esc(i.title)}</strong><p>${esc(i.course_title)}</p></td><td>${set ? "Question set" : "Practice"}</td><td>${complete ? i.marks_obtained + " / " + i.total_marks_possible : "—"}</td><td>${complete ? pct(i.percentage) : "In progress"}</td><td>${date(i.date)}</td><td><a class="btn btn-sm" href="${href}">${complete ? "View" : "Resume"}</a></td></tr>`;
+        })
+        .join("") ||
+      `<tr><td colspan="6">${empty("No attempts yet", "Completed work and scores will appear here.", "award")}</td></tr>`;
   }
+  filter.onchange = render;
+  render();
+}
+async function historyPage() {
+  const items = await fetchStudentHistory();
+  $("history-table-body").innerHTML =
+    items
+      .map((i) => {
+        const done = i.status === "completed";
+        return `<tr><td><strong>${esc(i.topic_title)}</strong><p>${esc(i.course_title)} · #${i.session_id}</p></td>
+      <td>${i.correct_answers}/${i.total_questions} · ${pct(i.score_percentage)}</td><td>${date(i.started_at)}</td>
+      <td><span class="badge ${done ? "badge-success" : "badge-warning"}">${done ? "Completed" : "In progress"}</span></td>
+      <td><a class="btn btn-sm" href="${quizUrl(i)}">${done ? "Results" : "Resume"}</a></td></tr>`;
+      })
+      .join("") ||
+    `<tr><td colspan="5">${empty("No quizzes yet", "Pick a topic in a classroom to start.", "history")}</td></tr>`;
+}
 
-  history.forEach((item) => {
-    const row = document.createElement("tr");
-    const c1 = document.createElement("td");
-    c1.textContent = `#${item.session_id}`;
-    const c2 = document.createElement("td");
-    c2.textContent = item.course_title;
-    const c3 = document.createElement("td");
-    c3.textContent = item.topic_title;
-    const c4 = document.createElement("td");
-    c4.textContent = `${item.correct_answers}/${item.total_questions} (${item.score_percentage}%)`;
-    const c5 = document.createElement("td");
-    const badge = document.createElement("span");
-    badge.className = item.status === "completed" ? "badge badge-success" : "badge badge-warning";
-    badge.textContent = item.status;
-    c5.appendChild(badge);
-    const c6 = document.createElement("td");
-    c6.textContent = new Date(item.started_at).toLocaleString();
-    const c7 = document.createElement("td");
-    const link = document.createElement("a");
-    link.className = "btn btn-secondary btn-sm";
-    if (item.status === "completed") {
-      link.href = `/student/results.html?session_id=${item.session_id}`;
-      link.textContent = "View Results";
-    } else {
-      link.href = `/student/quiz.html?session_id=${item.session_id}`;
-      link.textContent = "Resume Quiz";
+workspace("student", (page) => {
+  document.addEventListener("click", async (e) => {
+    const button = e.target.closest("[data-topic],[data-set]");
+    if (!button || button.disabled) return;
+    const topic = button.dataset.topic;
+    const original = button.innerHTML;
+    button.disabled = true;
+    button.textContent = "Opening…";
+    try {
+      const data = topic
+        ? await startQuizSession(Number(topic))
+        : await startQuestionSet(button.dataset.set);
+      location.href = topic
+        ? `quiz.html?session_id=${data.session_id}`
+        : `assessment.html?submission_id=${data.submission_id}`;
+    } catch (err) {
+      button.disabled = false;
+      button.innerHTML = original;
+      showError(err);
     }
-    c7.appendChild(link);
-    row.append(c1, c2, c3, c4, c5, c6, c7);
-    tbody.appendChild(row);
   });
-}
-
-async function initStudentPage() {
-  try {
-    const user = await fetchCurrentUser();
-    if (user.role !== "student") {
-      window.location.href = ROLE_DASHBOARDS[user.role] || "/login.html";
-      return;
-    }
-
-    const welcomeEl = document.getElementById("welcome-heading");
-    if (welcomeEl) welcomeEl.textContent = `Welcome, ${user.full_name}`;
-    const metaEl = document.getElementById("user-meta");
-    if (metaEl) metaEl.textContent = `${user.email} • Role: ${user.role}`;
-
-    const page = document.body.getAttribute("data-page");
-    if (page === "dashboard") await renderDashboard();
-    else if (page === "courses") await renderAllCourses();
-    else if (page === "course") await renderCourseDetail();
-    else if (page === "history") await renderHistoryPage();
-  } catch (_err) {
-    window.location.href = "/login.html";
-  }
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  if (window.lucide) {
-    window.lucide.createIcons();
-  }
-  initStudentPage();
-
-  const logoutBtn = document.getElementById("logout-btn");
-  if (logoutBtn) {
-    logoutBtn.addEventListener("click", async () => {
-      try {
-        await logoutUser();
-      } finally {
-        window.location.href = "/login.html";
-      }
-    });
-  }
+  return { dashboard, courses: browse, course: classroom, profile, history: historyPage }[page]();
 });

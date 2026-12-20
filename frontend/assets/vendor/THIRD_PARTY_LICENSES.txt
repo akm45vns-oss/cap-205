@@ -1,16 +1,22 @@
-THIRD-PARTY FRONTEND ASSETS
-===========================
+1. Chart.js v4.4.6 · MIT · https://github.com/chartjs/Chart.js/blob/master/LICENSE.md
+2. Lucide v0.460.0 · ISC · https://github.com/lucide-icons/lucide/blob/main/LICENSE
+   The local icons.svg sprite contains selected icons from this bundle.
+3. Inter Variable (Latin weights) by the Inter Project Authors · SIL OFL 1.1
+   Distributed by @fontsource-variable/inter. See inter-LICENSE.txt.
 
-The files in this directory are locally bundled so the Adaptive Learning System
-operates cleanly without internet access during offline use.
+Lucide 0.460.0
+ISC License
 
-1. Chart.js (chart.umd.min.js)
-   - Version: 4.4.6
-   - License: MIT License (https://github.com/chartjs/Chart.js/blob/master/LICENSE.md)
-   - Usage: Student BKT mastery progression chart on quiz results page.
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
 
-2. Lucide Icons (lucide.min.js)
-   - Version: 0.460.0
-   - License: ISC License (https://github.com/lucide-icons/lucide/blob/main/LICENSE)
-   - Usage: UI navigation and card icons across public and portal pages.
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
 
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.

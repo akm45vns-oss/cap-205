@@ -1,179 +1,89 @@
-/**
- * Student Adaptive Quiz & Results Controller (Phase 4)
- */
+import { fetchQuizResults, fetchQuizSession, startQuizSession, submitQuizAnswer } from "./api.js";
+import { $, esc, icon, param, workspace, lazyChart, showError } from "./ui.js";
+import { question, setTitle, shortcuts } from "./runner.js";
 
-import {
-  fetchCurrentUser,
-  fetchQuizResults,
-  fetchQuizSession,
-  logoutUser,
-  startQuizSession,
-  submitQuizAnswer,
-} from "./api.js";
-
-function getSessionId() {
-  return new URLSearchParams(window.location.search).get("session_id");
-}
-
-let questionStartMs = Date.now();
-let selectedOptionId = null;
-
-async function loadActiveQuiz(sessionId) {
-  const state = await fetchQuizSession(sessionId);
-
-  if (state.status === "completed" || !state.current_question) {
-    window.location.href = `/student/results.html?session_id=${sessionId}`;
-    return;
-  }
-
-  document.getElementById("quiz-topic-title").textContent = state.topic_title;
-  document.getElementById("quiz-course-title").textContent = state.course_title;
-  document.getElementById("quiz-progress-label").textContent =
-    `Question ${state.current_question_number} of ${state.total_questions}`;
-
-  const masteryBadge = document.getElementById("quiz-mastery-badge");
-  if (masteryBadge) {
-    masteryBadge.textContent = `Mastery: ${Math.round((state.current_mastery ?? 0.2) * 100)}%`;
-  }
-
-  const pct =
-    state.total_questions > 0
-      ? Math.round((state.answered_count / state.total_questions) * 100)
-      : 0;
-  document.getElementById("quiz-progress-fill").style.width = `${pct}%`;
-
-  const q = state.current_question;
-  const diffBadge = document.getElementById("quiz-difficulty-badge");
-  diffBadge.textContent = q.difficulty.toUpperCase();
-  diffBadge.className = `badge badge-${q.difficulty}`;
-
-  document.getElementById("question-text").textContent = q.question_text;
-
-  const optionsContainer = document.getElementById("quiz-options");
-  optionsContainer.textContent = "";
-  selectedOptionId = null;
-
-  const submitBtn = document.getElementById("submit-answer-btn");
-  const nextBtn = document.getElementById("next-question-btn");
-  const feedbackBox = document.getElementById("answer-feedback");
-  const errorBox = document.getElementById("quiz-error");
-
-  submitBtn.disabled = true;
-  submitBtn.classList.remove("hidden");
-  nextBtn.classList.add("hidden");
-  feedbackBox.classList.add("hidden");
-  errorBox.classList.add("hidden");
-
-  q.options.forEach((opt) => {
-    const label = document.createElement("label");
-    label.className = "quiz-option-label";
-
-    const radio = document.createElement("input");
-    radio.type = "radio";
-    radio.name = "quiz-option";
-    radio.value = String(opt.id);
-
-    const text = document.createElement("span");
-    text.textContent = opt.option_text;
-
-    radio.addEventListener("change", () => {
-      selectedOptionId = opt.id;
-      submitBtn.disabled = false;
-      optionsContainer
-        .querySelectorAll(".quiz-option-label")
-        .forEach((el) => el.classList.remove("selected"));
-      label.classList.add("selected");
+async function active(sessionId) {
+  const final = () => location.replace("results.html?session_id=" + sessionId);
+  function display(state) {
+    if (state.status === "completed" || !state.current_question) return final();
+    const q = state.current_question;
+    setTitle(state.topic_title, state.course_title, state.course_id);
+    let selected;
+    question({
+      q,
+      index: state.current_question_number - 1,
+      total: state.total_questions,
+      completed: state.answered_count,
+      meta: `${q.difficulty} · ${Math.round((state.current_mastery ?? 0.2) * 100)}% mastery`,
+      choose(id) {
+        selected = id;
+        $("check-answer").disabled = false;
+      },
+      controls: `<a href="history.html">Quiz history</a><button id="check-answer" class="btn primary" disabled>Check answer ${icon("arrow-right")}</button>`,
     });
-
-    label.append(radio, text);
-    optionsContainer.appendChild(label);
-  });
-
-  questionStartMs = Date.now();
-
-  submitBtn.onclick = async () => {
-    if (!selectedOptionId) return;
-    submitBtn.disabled = true;
-    submitBtn.textContent = "Checking...";
-
-    const elapsedSeconds = Math.max(0, Math.round((Date.now() - questionStartMs) / 1000));
-
-    try {
-      const fb = await submitQuizAnswer(sessionId, {
-        question_id: q.id,
-        selected_option_id: selectedOptionId,
-        response_time_seconds: elapsedSeconds,
-      });
-
-      optionsContainer.querySelectorAll("input").forEach((inp) => {
-        inp.disabled = true;
-      });
-
-      if (masteryBadge) {
-        masteryBadge.textContent = `Mastery: ${Math.round(fb.mastery_after * 100)}%`;
-      }
-
-      feedbackBox.classList.remove("hidden", "feedback-correct", "feedback-incorrect");
-      feedbackBox.classList.add(fb.is_correct ? "feedback-correct" : "feedback-incorrect");
-      feedbackBox.textContent = "";
-
-      const statusLine = document.createElement("p");
-      statusLine.style.fontWeight = "700";
-      statusLine.style.marginBottom = "0.35rem";
-      statusLine.textContent = fb.is_correct
-        ? "Correct!"
-        : `Incorrect. Correct answer: ${fb.correct_option_text}`;
-
-      const expLine = document.createElement("p");
-      expLine.style.marginBottom = "0.45rem";
-      expLine.textContent = fb.explanation;
-
-      const deltaPct = Math.round(fb.mastery_change * 100);
-      const sign = deltaPct >= 0 ? "+" : "";
-      const bktLine = document.createElement("p");
-      bktLine.style.fontWeight = "600";
-      bktLine.textContent =
-        `BKT Mastery: ${Math.round(fb.mastery_before * 100)}% → ${Math.round(fb.mastery_after * 100)}% (${sign}${deltaPct}%). ${fb.recommendation_reason}`;
-
-      feedbackBox.append(statusLine, expLine, bktLine);
-
-      const newPct =
-        fb.total_questions > 0
-          ? Math.round((fb.answered_count / fb.total_questions) * 100)
-          : 100;
-      document.getElementById("quiz-progress-fill").style.width = `${newPct}%`;
-
-      submitBtn.classList.add("hidden");
-      submitBtn.textContent = "Submit Answer";
-      nextBtn.classList.remove("hidden");
-      nextBtn.textContent = fb.session_completed ? "View Final Results" : "Next Question";
-      nextBtn.onclick = () => {
-        if (fb.session_completed) {
-          window.location.href = `/student/results.html?session_id=${sessionId}`;
-        } else {
-          loadActiveQuiz(sessionId);
+    const start = Date.now(),
+      button = $("check-answer");
+    button.onclick = async () => {
+      if (!selected || button.disabled) return;
+      button.disabled = true;
+      button.textContent = "Checking…";
+      $("options").disabled = true;
+      try {
+        const fb = await submitQuizAnswer(sessionId, {
+          question_id: q.id,
+          selected_option_id: selected,
+          response_time_seconds: Math.min(3600, Math.max(0, Math.round((Date.now() - start) / 1000))),
+        });
+        const box = $("feedback");
+        box.className = fb.is_correct ? "good" : "bad";
+        box.innerHTML = `<strong>${fb.is_correct ? "Correct" : "Correct answer: " + esc(fb.correct_option_text)}</strong>
+          <p>${esc(fb.explanation)}</p><small>Mastery ${Math.round(fb.mastery_before * 100)}% → ${Math.round(fb.mastery_after * 100)}% · ${esc(fb.recommendation_reason)}</small>`;
+        box.hidden = false;
+        $("answered").value = fb.answered_count;
+        $("question-meta").textContent = Math.round(fb.mastery_after * 100) + "% mastery";
+        for (const input of $("options").querySelectorAll("input")) {
+          if (Number(input.value) === fb.correct_option_id) input.parentElement.classList.add("correct");
+          else if (input.checked) input.parentElement.classList.add("incorrect");
         }
-      };
-    } catch (err) {
-      errorBox.textContent = err.message;
-      errorBox.classList.remove("hidden");
-      submitBtn.disabled = false;
-      submitBtn.textContent = "Submit Answer";
-    }
-  };
+        const getNext = () => fetchQuizSession(sessionId).catch(() => null);
+        let next = fb.session_completed ? null : getNext();
+        button.textContent = fb.session_completed ? "View results" : "Next question";
+        button.disabled = false;
+        button.onclick = async () => {
+          if (fb.session_completed) return final();
+          button.disabled = true;
+          const nextState = await next;
+          if (nextState) display(nextState);
+          else {
+            next = getNext();
+            button.disabled = false;
+            showError(new Error("Couldn’t load the next question. Try again."));
+          }
+        };
+        button.focus({ preventScroll: true });
+        button.scrollIntoView({ block: "nearest" });
+      } catch (err) {
+        button.disabled = false;
+        button.textContent = "Check answer";
+        $("options").disabled = false;
+        showError(err);
+      }
+    };
+  }
+  shortcuts({ forward: () => $("check-answer").click() });
+  display(await fetchQuizSession(sessionId));
 }
-
 function renderMasteryChart(res) {
   const canvas = document.getElementById("mastery-progression-chart");
   if (!canvas || !window.Chart || !res.attempts.length) return;
 
   const labels = ["Start"];
-  const values = [
-    res.mastery_before_quiz !== null ? Math.round(res.mastery_before_quiz * 100) : 20,
-  ];
+  const values = [res.mastery_before_quiz !== null ? Math.round(res.mastery_before_quiz * 100) : 20];
   res.attempts.forEach((att, idx) => {
     labels.push(`Q${idx + 1} (${att.difficulty})`);
-    values.push(att.mastery_after !== null ? Math.round(att.mastery_after * 100) : values[values.length - 1]);
+    values.push(
+      att.mastery_after !== null ? Math.round(att.mastery_after * 100) : values[values.length - 1],
+    );
   });
 
   new window.Chart(canvas, {
@@ -184,8 +94,8 @@ function renderMasteryChart(res) {
         {
           label: "Estimated Mastery (%)",
           data: values,
-          borderColor: "#0b1f3a",
-          backgroundColor: "rgba(37, 84, 150, 0.12)",
+          borderColor: "#214fe3",
+          backgroundColor: "rgba(33, 79, 227, 0.12)",
           fill: true,
           tension: 0.2,
           pointRadius: 5,
@@ -193,6 +103,7 @@ function renderMasteryChart(res) {
       ],
     },
     options: {
+      animation: false,
       responsive: true,
       maintainAspectRatio: false,
       scales: {
@@ -243,7 +154,7 @@ async function loadQuizResults(sessionId) {
 
   const practiceAgainBtn = document.getElementById("practice-again-btn");
   if (practiceAgainBtn) {
-    practiceAgainBtn.classList.remove("hidden");
+    practiceAgainBtn.hidden = false;
     practiceAgainBtn.onclick = async () => {
       practiceAgainBtn.disabled = true;
       practiceAgainBtn.textContent = "Starting...";
@@ -253,12 +164,12 @@ async function loadQuizResults(sessionId) {
       } catch (err) {
         practiceAgainBtn.disabled = false;
         practiceAgainBtn.textContent = "Practice Topic Again";
-        window.alert(err.message);
+        showError(err);
       }
     };
   }
 
-  renderMasteryChart(res);
+  lazyChart($("mastery-progression-chart"), () => renderMasteryChart(res));
 
   const list = document.getElementById("results-breakdown");
   list.textContent = "";
@@ -273,17 +184,16 @@ async function loadQuizResults(sessionId) {
 
   res.attempts.forEach((item, idx) => {
     const card = document.createElement("div");
-    card.className = "card";
-    card.style.padding = "var(--space-4)";
+    card.className = "review";
 
     const header = document.createElement("div");
-    header.style.display = "flex";
+    header.className = "between";
     header.style.justifyContent = "space-between";
     header.style.gap = "0.5rem";
     header.style.marginBottom = "0.5rem";
 
     const qNum = document.createElement("strong");
-    qNum.textContent = `Q${idx + 1} [${item.difficulty}]: ${item.question_text}`;
+    qNum.textContent = `${idx + 1}. ${item.question_text}`;
 
     const badge = document.createElement("span");
     badge.className = item.is_correct ? "badge badge-success" : "badge badge-error";
@@ -298,58 +208,28 @@ async function loadQuizResults(sessionId) {
 
     const details = document.createElement("p");
     details.className = "feature-text";
-    details.textContent =
-      `Your answer: ${item.selected_option_text} | Correct: ${item.correct_option_text} | Time: ${item.response_time_seconds}s${masteryLine}`;
+    details.textContent = `Your answer: ${item.selected_option_text}`;
 
     const exp = document.createElement("p");
     exp.className = "status-note";
     exp.style.marginTop = "0.35rem";
     exp.textContent = `Explanation: ${item.explanation}`;
 
-    card.append(header, details, exp);
+    card.append(header, details);
+    if (!item.is_correct) {
+      const correct = document.createElement("p");
+      correct.textContent = "Correct answer: " + item.correct_option_text;
+      card.append(correct);
+    }
+    const meta = document.createElement("small");
+    meta.textContent = item.difficulty + " · " + item.response_time_seconds + "s" + masteryLine;
+    card.append(exp, meta);
     list.appendChild(card);
   });
 }
 
-async function initQuizPages() {
-  try {
-    const user = await fetchCurrentUser();
-    if (user.role !== "student") {
-      window.location.href = "/login.html";
-      return;
-    }
-
-    const sessionId = getSessionId();
-    if (!sessionId) {
-      window.location.href = "/student/courses.html";
-      return;
-    }
-
-    const page = document.body.getAttribute("data-quiz-page");
-    if (page === "quiz") {
-      await loadActiveQuiz(sessionId);
-    } else if (page === "results") {
-      await loadQuizResults(sessionId);
-    }
-  } catch (_err) {
-    window.location.href = "/login.html";
-  }
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  if (window.lucide) {
-    window.lucide.createIcons();
-  }
-  initQuizPages();
-
-  const logoutBtn = document.getElementById("logout-btn");
-  if (logoutBtn) {
-    logoutBtn.addEventListener("click", async () => {
-      try {
-        await logoutUser();
-      } finally {
-        window.location.href = "/login.html";
-      }
-    });
-  }
+workspace("student", (page) => {
+  const id = Number(param("session_id"));
+  if (!id) return location.replace("courses.html");
+  return page === "results" ? loadQuizResults(id) : active(id);
 });

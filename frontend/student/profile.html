@@ -1,93 +1,141 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Profile &amp; Marks History — Student Portal</title>
-  <link rel="stylesheet" href="/css/style.css" />
-  <link rel="stylesheet" href="/css/dashboard.css" />
-  <link rel="stylesheet" href="/css/responsive.css" />
-  <script src="/assets/vendor/lucide.min.js" defer></script>
-</head>
-<body data-assessment-page="profile">
-  <div class="dashboard-shell">
-    <aside class="sidebar">
-      <a href="/" class="sidebar-brand">
-        <i data-lucide="graduation-cap" width="20" height="20"></i>
-        <span>ALS Student</span>
-      </a>
-      <ul class="sidebar-nav">
-        <li><a href="/student/dashboard.html" class="sidebar-link">Dashboard</a></li>
-        <li><a href="/student/courses.html" class="sidebar-link">Classrooms</a></li>
-        <li><a href="/student/history.html" class="sidebar-link">Quiz History</a></li>
-        <li><a href="/student/profile.html" class="sidebar-link active">Profile &amp; Marks</a></li>
-      </ul>
-      <div class="sidebar-footer">
-        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
-      </div>
-    </aside>
-
-    <div class="dashboard-main">
-      <header class="topbar">
-        <div>
-          <h1 id="profile-name" class="topbar-title">Student Profile</h1>
-          <p id="profile-meta" class="topbar-subtitle">Loading profile...</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Profile & marks · Student · Adaptive Learning System</title>
+    <link rel="icon" href="/assets/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/vendor/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/dashboard.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+  </head>
+  <body data-page="profile">
+    <div class="dashboard-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Workspace">
+        <div class="between">
+          <a class="brand" href="/" aria-label="Adaptive Learning System home"
+            ><img width="33" height="33" src="/assets/mark.svg" alt="" />Adaptive<span>Learning</span></a
+          ><button id="close-nav" class="icon-btn" aria-label="Close menu">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#x" /></svg>
+          </button>
         </div>
-        <a href="/student/courses.html" class="btn btn-primary btn-sm">Browse Classrooms</a>
-      </header>
-
-      <main class="dashboard-content">
-        <section class="stats-grid">
-          <div class="stat-card">
-            <p class="stat-label">Approved Classrooms</p>
-            <p id="prof-approved" class="stat-value">—</p>
+        <h3>Student workspace</h3>
+        <nav id="nav-items"></nav>
+        <nav id="nav-classes" aria-label="My classrooms"></nav>
+        <div class="account">
+          <div class="avatar" id="avatar"></div>
+          <div>
+            <strong id="account-name"></strong>
+            <p>Student</p>
           </div>
-          <div class="stat-card">
-            <p class="stat-label">Pending Requests</p>
-            <p id="prof-pending" class="stat-value">—</p>
+          <button type="button" id="logout-btn" aria-label="Sign out" title="Sign out" class="icon-btn">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#log-out" /></svg>
+          </button>
+        </div>
+      </aside>
+      <button id="shade" aria-label="Close menu" hidden></button>
+      <div class="dashboard-main">
+        <div class="crumb">
+          <button
+            class="icon-btn"
+            id="toggle-nav"
+            aria-label="Toggle navigation"
+            aria-controls="sidebar"
+          >
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#panel-left" /></svg>
+          </button>
+          <a href="/student/dashboard.html">Student</a
+          ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#chevron-right" /></svg
+          ><span>Profile & marks</span>
+          <div class="date">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#calendar-days" /></svg
+            ><span id="today"></span>
           </div>
-          <div class="stat-card">
-            <p class="stat-label">Question Sets Attempted</p>
-            <p id="prof-sets" class="stat-value">—</p>
-          </div>
-          <div class="stat-card">
-            <p class="stat-label">Total Marks (Sets)</p>
-            <p id="prof-marks" class="stat-value">—</p>
-          </div>
-          <div class="stat-card">
-            <p class="stat-label">Average Set Score</p>
-            <p id="prof-avg" class="stat-value">—</p>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Complete Marks &amp; Attempt History</h2>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Type</th>
-                  <th>Classroom</th>
-                  <th>Assessment / Topic</th>
-                  <th>Marks</th>
-                  <th>Score %</th>
-                  <th>Status</th>
-                  <th>Date</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="profile-history-body">
-                <tr><td colspan="8">Loading history...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </main>
+        </div>
+        <main class="dashboard-content">
+          <header class="page-heading">
+            <div>
+              <h1>Profile & marks</h1>
+            </div>
+          </header>
+          <section class="profile">
+            <span class="avatar" id="profile-avatar"></span>
+            <div>
+              <h2 id="profile-name" class="loading-value"></h2>
+              <p id="profile-meta"></p>
+            </div>
+          </section>
+          <section class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-label"
+                ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#book-open" /></svg
+                >Classrooms</span
+              ><strong class="stat-value loading-value" id="prof-approved"></strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label"
+                ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#clock-3" /></svg
+                >Pending</span
+              ><strong class="stat-value loading-value" id="prof-pending"></strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label"
+                ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#file-text" /></svg>Sets
+                taken</span
+              ><strong class="stat-value loading-value" id="prof-sets"></strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label"
+                ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#award" /></svg>Total
+                marks</span
+              ><strong class="stat-value loading-value" id="prof-marks"></strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label"
+                ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#target" /></svg
+                >Average</span
+              ><strong class="stat-value loading-value" id="prof-avg"></strong>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-header">
+              <h2>Marks history</h2>
+              <select class="field compact" id="marks-filter" aria-label="Filter marks">
+                <option value="">All activity</option>
+                <option value="sets">Question sets</option>
+                <option value="quiz">Practice quizzes</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Assessment</th>
+                    <th>Type</th>
+                    <th>Marks</th>
+                    <th>Score</th>
+                    <th>Date</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="profile-history-body">
+                  <tr>
+                    <td colspan="6">
+                      <div class="skeleton rows" role="status" aria-label="Loading">
+                        <div><i></i><i></i><i></i></div>
+                        <div><i></i><i></i><i></i></div>
+                        <div><i></i><i></i><i></i></div>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+      </div>
     </div>
-  </div>
-
-  <script type="module" src="/js/assessment.js"></script>
-</body>
+    <script type="module" src="/js/student.js"></script>
+  </body>
 </html>

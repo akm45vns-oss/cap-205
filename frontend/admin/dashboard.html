@@ -1,102 +1,129 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Dashboard — Adaptive Learning System</title>
-  <link rel="stylesheet" href="/css/style.css" />
-  <link rel="stylesheet" href="/css/dashboard.css" />
-  <script src="/assets/vendor/lucide.min.js" defer></script>
-</head>
-<body>
-  <div class="dashboard-shell">
-    <aside class="sidebar">
-      <a href="/" class="sidebar-brand">
-        <i data-lucide="graduation-cap" width="20" height="20"></i>
-        <span>ALS Admin</span>
-      </a>
-      <ul class="sidebar-nav">
-        <li><a href="#overview" class="sidebar-link active">Dashboard</a></li>
-        <li><a href="#users" class="sidebar-link">User Management</a></li>
-      </ul>
-      <div class="sidebar-footer">
-        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
-      </div>
-    </aside>
-
-    <div class="dashboard-main">
-      <header class="topbar">
-        <div>
-          <h1 id="welcome-heading" class="topbar-title">Loading administrator profile...</h1>
-          <p id="user-meta" class="topbar-subtitle">Verifying session...</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>User accounts · Admin · Adaptive Learning System</title>
+    <link rel="icon" href="/assets/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/vendor/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/dashboard.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+  </head>
+  <body data-page="dashboard">
+    <div class="dashboard-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Workspace">
+        <div class="between">
+          <a class="brand" href="/" aria-label="Adaptive Learning System home"
+            ><img width="33" height="33" src="/assets/mark.svg" alt="" />Adaptive<span>Learning</span></a
+          ><button id="close-nav" class="icon-btn" aria-label="Close menu">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#x" /></svg>
+          </button>
         </div>
-        <span class="badge badge-info">Admin Portal</span>
-      </header>
+        <h3>Admin workspace</h3>
+        <nav id="nav-items"></nav>
+        <nav id="nav-classes" aria-label="My classrooms"></nav>
+        <div class="account">
+          <div class="avatar" id="avatar"></div>
+          <div>
+            <strong id="account-name"></strong>
+            <p>Admin</p>
+          </div>
+          <button type="button" id="logout-btn" aria-label="Sign out" title="Sign out" class="icon-btn">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#log-out" /></svg>
+          </button>
+        </div>
+      </aside>
+      <button id="shade" aria-label="Close menu" hidden></button>
+      <div class="dashboard-main">
+        <div class="crumb">
+          <button
+            class="icon-btn"
+            id="toggle-nav"
+            aria-label="Toggle navigation"
+            aria-controls="sidebar"
+          >
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#panel-left" /></svg>
+          </button>
+          <a href="/admin/dashboard.html">Admin</a
+          ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#chevron-right" /></svg
+          ><span>User accounts</span>
+          <div class="date">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#calendar-days" /></svg
+            ><span id="today"></span>
+          </div>
+        </div>
+        <main class="dashboard-content">
+          <header class="page-heading">
+            <div>
+              <h1>User accounts</h1>
+            </div>
+          </header>
+          <section id="overview" class="stats-grid" aria-label="Platform Statistics">
+            <div class="stat-card">
+              <p class="stat-label">Users</p>
+              <p id="stat-total-users" class="stat-value">—</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Students</p>
+              <p id="stat-student-count" class="stat-value">—</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Teachers</p>
+              <p id="stat-teacher-count" class="stat-value">—</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Classrooms</p>
+              <p id="stat-total-courses" class="stat-value">—</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Questions</p>
+              <p id="stat-total-questions" class="stat-value">—</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">System Health</p>
+              <p id="stat-system-health" class="stat-value" style="font-size: var(--text-lg)">—</p>
+              <p id="stat-db-detail" class="topbar-subtitle"></p>
+            </div>
+          </section>
 
-      <main class="dashboard-content">
-        <section id="overview" class="stats-grid" aria-label="Platform Statistics">
-          <div class="stat-card">
-            <p class="stat-label">Total Registered Users</p>
-            <p id="stat-total-users" class="stat-value">—</p>
-          </div>
-          <div class="stat-card">
-            <p class="stat-label">Students</p>
-            <p id="stat-student-count" class="stat-value">—</p>
-          </div>
-          <div class="stat-card">
-            <p class="stat-label">Teachers</p>
-            <p id="stat-teacher-count" class="stat-value">—</p>
-          </div>
-          <div class="stat-card">
-            <p class="stat-label">Total Courses</p>
-            <p id="stat-total-courses" class="stat-value">—</p>
-          </div>
-          <div class="stat-card">
-            <p class="stat-label">Total Questions</p>
-            <p id="stat-total-questions" class="stat-value">—</p>
-          </div>
-          <div class="stat-card">
-            <p class="stat-label">System Health</p>
-            <p id="stat-system-health" class="stat-value" style="font-size: var(--text-lg);">Checking...</p>
-            <p id="stat-db-detail" class="topbar-subtitle">Verifying SQLite...</p>
-          </div>
-        </section>
+          <section id="users" class="card">
+            <div class="card-header">
+              <h2 class="card-title">Users</h2>
+              <button id="refresh-users-btn" type="button" class="btn btn-secondary btn-sm">
+                Refresh
+              </button>
+            </div>
 
-        <section id="users" class="card">
-          <div class="card-header">
-            <h2 class="card-title">Registered Users</h2>
-            <button id="refresh-users-btn" type="button" class="btn btn-secondary btn-sm">
-              Refresh
-            </button>
-          </div>
+            <p
+              id="admin-feedback"
+              class="status-note"
+              style="margin-top: 0; margin-bottom: var(--space-4)"
+            ></p>
 
-          <p id="admin-feedback" class="status-note" style="margin-top: 0; margin-bottom: var(--space-4);"></p>
-
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Full Name</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="users-table-body">
-                <tr>
-                  <td colspan="6">Loading users...</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </main>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="users-table-body">
+                  <tr>
+                    <td colspan="6"><div class="loading-line" aria-label="Loading"></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+      </div>
     </div>
-  </div>
-
-  <script type="module" src="/js/admin.js"></script>
-</body>
+    <script type="module" src="/js/admin.js"></script>
+  </body>
 </html>
-

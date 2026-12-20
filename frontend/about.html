@@ -1,112 +1,94 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>About the Project — Adaptive Learning System</title>
-  <link rel="stylesheet" href="/css/style.css" />
-  <link rel="stylesheet" href="/css/responsive.css" />
-  <script src="/assets/vendor/lucide.min.js" defer></script>
-</head>
-<body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a href="/" class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <i data-lucide="graduation-cap" width="20" height="20"></i>
-        </span>
-        <span>Adaptive Learning System</span>
-      </a>
-
-      <nav aria-label="Primary Navigation">
-        <ul id="nav-links" class="nav-links">
-          <li><a href="/">Home</a></li>
-          <li><a href="/#how-it-works">How It Works</a></li>
-          <li><a href="/#features">Features</a></li>
-          <li><a href="/about.html" class="active">About</a></li>
-        </ul>
-      </nav>
-
-      <div class="nav-actions">
-        <a href="/login.html" class="btn btn-secondary btn-sm">Login</a>
-        <a href="/register.html" class="btn btn-primary btn-sm">Register</a>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About · Adaptive Learning System</title>
+    <link rel="icon" href="/assets/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/vendor/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/public.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container mast">
+        <a class="brand" href="/" aria-label="Adaptive Learning System home"
+          ><img width="33" height="33" src="/assets/mark.svg" alt="" />Adaptive<span>Learning</span></a
+        >
+        <nav id="nav-links">
+          <a href="/#how-it-works">How it works</a><a href="/about.html">About</a>
+        </nav>
+        <div class="actions">
+          <a href="/login.html" class="btn plain">Sign in</a
+          ><a href="/register.html" class="btn primary"
+            >Get started
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#arrow-up-right" /></svg
+          ></a>
+          <button
+            type="button"
+            class="icon-btn"
+            id="mobile-menu-btn"
+            aria-label="Menu"
+            aria-expanded="false"
+            aria-controls="nav-links"
+          >
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#menu" /></svg>
+          </button>
+        </div>
       </div>
-
-      <button
-        id="mobile-menu-btn"
-        class="mobile-menu-btn"
-        type="button"
-        aria-label="Toggle navigation menu"
-        aria-expanded="false"
-        aria-controls="nav-links"
-      >
-        <i data-lucide="menu" width="20" height="20"></i>
-      </button>
-    </div>
-  </header>
-
-  <main class="section">
-    <div class="container">
-      <div class="section-header">
-        <p class="section-kicker">Architecture &amp; Model Transparency</p>
-        <h1 class="section-title">About the Adaptive Learning System</h1>
-        <p class="section-desc">
-          An AI-Driven Platform for Personalised Learning through Knowledge Tracing and Learner
-          Analytics, combining Bayesian Knowledge Tracing, adaptive question selection, and
-          interpretable learner analytics.
+    </header>
+    <main class="container about">
+      <h1>About the Adaptive Learning System</h1>
+      <p>
+        Teachers organise classrooms and publish assessments. Students can practice between assessments,
+        review explanations and track their marks.
+      </p>
+      <h2>How practice works</h2>
+      <p>
+        Each topic starts with an estimate of what you know. Bayesian Knowledge Tracing updates that
+        estimate after each answer and helps choose the next question. Your marks come from your answers,
+        independently of that estimate.
+      </p>
+      <h2>Research and evaluation</h2>
+      <p>
+        The risk demo uses historical Open University data. Your teacher sees your classroom activity
+        separately.
+      </p>
+      <details open>
+        <summary>Risk model · OULAD</summary>
+        <p id="about-oulad-summary" class="loading-line"></p>
+      </details>
+      <details>
+        <summary>Topic mastery · ASSISTments</summary>
+        <p id="about-bkt-summary"></p>
+      </details>
+      <details>
+        <summary>Technology</summary>
+        <p>
+          HTML, CSS and JavaScript with Lucide and Chart.js. FastAPI and SQLAlchemy support PostgreSQL
+          and local SQLite. The research model uses scikit-learn.
         </p>
-      </div>
-
-      <div class="grid-2" style="margin-bottom: var(--space-6);">
-        <article class="card">
-          <h2 class="feature-title">Technology Stack</h2>
-          <p class="feature-text">
-            <strong>Frontend:</strong> HTML5, CSS3, Vanilla JavaScript, Fetch API, locally bundled Chart.js &amp; Lucide Icons.<br />
-            <strong>Backend:</strong> Python, FastAPI, SQLAlchemy, Pydantic, bcrypt, PyJWT (HTTP-only cookies + CSRF).<br />
-            <strong>Database:</strong> SQLite (<code>adaptive_learning.db</code> with <code>PRAGMA foreign_keys=ON</code>).<br />
-            <strong>Machine Learning:</strong> Scikit-learn, NumPy, Pandas, Joblib, Matplotlib, and Bayesian Knowledge Tracing.
-          </p>
-        </article>
-
-        <article class="card">
-          <h2 class="feature-title">Implemented Capabilities</h2>
-          <p class="feature-text">
-            Students join classrooms, take adaptive quizzes and get personalised practice
-            recommendations. Teachers publish assessments and track topic mastery with heatmaps.
-            Admins manage accounts. The OULAD risk demo uses a separate research dataset.
-          </p>
-        </article>
-      </div>
-
-      <div class="grid-2">
-        <article class="card">
-          <h2 class="feature-title">OULAD Risk Model Evaluation (Saved JSON)</h2>
-          <p id="about-oulad-summary" class="feature-text">Loading saved OULAD evaluation metrics...</p>
-        </article>
-
-        <article class="card">
-          <h2 class="feature-title">BKT Offline Evaluation (Saved JSON)</h2>
-          <p id="about-bkt-summary" class="feature-text">Loading saved BKT evaluation metrics...</p>
-        </article>
-      </div>
-    </div>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container footer-grid">
-      <div>
-        <p class="footer-title">Adaptive Learning System</p>
-        <p>Personalised Learning through Knowledge Tracing and Learner Analytics</p>
-      </div>
-      <ul class="footer-links">
-        <li><a href="/">Home</a></li>
-        <li><a href="/about.html">About</a></li>
-        <li><a href="/login.html">Login</a></li>
-        <li><a href="/docs">Swagger Docs</a></li>
-      </ul>
-    </div>
-  </footer>
-
-  <script type="module" src="/js/main.js"></script>
-</body>
+      </details>
+      <section id="status">
+        <div class="between">
+          <h2>System status</h2>
+          <button class="btn btn-sm" id="refresh-health-btn">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#rotate-cw" /></svg> Refresh
+          </button>
+        </div>
+        <div class="actions">
+          <span id="health-overall-badge" class="badge">Checking…</span> API
+          <b id="health-api-status">—</b> Database <b id="health-db-status">—</b>
+        </div>
+        <p><span id="health-env"></span> · Checked at <time id="health-timestamp"></time></p>
+      </section>
+    </main>
+    <footer class="container foot">
+      <span>Adaptive Learning System</span
+      ><a href="/about.html#status"
+        >System status <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#activity" /></svg
+      ></a>
+    </footer>
+    <script type="module" src="/js/main.js"></script>
+  </body>
 </html>

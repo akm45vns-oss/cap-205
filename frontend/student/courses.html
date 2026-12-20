@@ -1,91 +1,122 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Classrooms — Student Portal</title>
-  <link rel="stylesheet" href="/css/style.css" />
-  <link rel="stylesheet" href="/css/dashboard.css" />
-  <link rel="stylesheet" href="/css/responsive.css" />
-  <script src="/assets/vendor/lucide.min.js" defer></script>
-</head>
-<body data-page="courses">
-  <div class="dashboard-shell">
-    <aside class="sidebar">
-      <a href="/" class="sidebar-brand">
-        <i data-lucide="graduation-cap" width="20" height="20"></i>
-        <span>ALS Student</span>
-      </a>
-      <ul class="sidebar-nav">
-        <li><a href="/student/dashboard.html" class="sidebar-link">Dashboard</a></li>
-        <li><a href="/student/courses.html" class="sidebar-link active">Classrooms</a></li>
-        <li><a href="/student/history.html" class="sidebar-link">Quiz History</a></li>
-        <li><a href="/student/profile.html" class="sidebar-link">Profile &amp; Marks</a></li>
-      </ul>
-      <div class="sidebar-footer">
-        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
-      </div>
-    </aside>
-
-    <div class="dashboard-main">
-      <header class="topbar">
-        <div>
-          <h1 class="topbar-title">Classrooms</h1>
-          <p id="user-meta" class="topbar-subtitle">Search classrooms or enter a class code to request enrollment.</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Classrooms · Student · Adaptive Learning System</title>
+    <link rel="icon" href="/assets/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/vendor/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/dashboard.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+  </head>
+  <body data-page="courses">
+    <div class="dashboard-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Workspace">
+        <div class="between">
+          <a class="brand" href="/" aria-label="Adaptive Learning System home"
+            ><img width="33" height="33" src="/assets/mark.svg" alt="" />Adaptive<span>Learning</span></a
+          ><button id="close-nav" class="icon-btn" aria-label="Close menu">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#x" /></svg>
+          </button>
         </div>
-        <span class="badge badge-info">Student Portal</span>
-      </header>
-
-      <main class="dashboard-content">
-        <p id="page-feedback" class="status-note hidden"></p>
-
-        <div class="grid-2">
-          <section class="card">
-            <div class="card-header">
-              <h2 class="card-title">Join with Class Code</h2>
+        <h3>Student workspace</h3>
+        <nav id="nav-items"></nav>
+        <nav id="nav-classes" aria-label="My classrooms"></nav>
+        <div class="account">
+          <div class="avatar" id="avatar"></div>
+          <div>
+            <strong id="account-name"></strong>
+            <p>Student</p>
+          </div>
+          <button type="button" id="logout-btn" aria-label="Sign out" title="Sign out" class="icon-btn">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#log-out" /></svg>
+          </button>
+        </div>
+      </aside>
+      <button id="shade" aria-label="Close menu" hidden></button>
+      <div class="dashboard-main">
+        <div class="crumb">
+          <button
+            class="icon-btn"
+            id="toggle-nav"
+            aria-label="Toggle navigation"
+            aria-controls="sidebar"
+          >
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#panel-left" /></svg>
+          </button>
+          <a href="/student/dashboard.html">Student</a
+          ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#chevron-right" /></svg
+          ><span>Classrooms</span>
+          <div class="date">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#calendar-days" /></svg
+            ><span id="today"></span>
+          </div>
+        </div>
+        <main class="dashboard-content">
+          <header class="page-heading">
+            <div>
+              <h1>Classrooms</h1>
             </div>
-            <form id="join-code-form" class="card-actions" style="flex-wrap: nowrap;">
-              <input
-                id="join-code-input"
-                type="text"
-                class="form-control"
-                placeholder="e.g. CLS-A7K9M2"
-                required
-                minlength="4"
-                maxlength="16"
-              />
-              <button type="submit" class="btn btn-primary btn-sm" style="white-space: nowrap;">
-                Request Join
-              </button>
-            </form>
-            <p class="topbar-subtitle" style="margin-top: 0.5rem;">
-              Access to classroom topics and question sets opens after teacher approval.
-            </p>
-          </section>
-
-          <section class="card">
-            <div class="card-header">
-              <h2 class="card-title">Search Classrooms</h2>
-            </div>
-            <form id="search-courses-form" class="card-actions" style="flex-wrap: nowrap;">
-              <input
+            <button class="btn primary" data-dialog="join">
+              <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#plus" /></svg>Join with
+              code
+            </button>
+          </header>
+          <div class="filters">
+            <div class="search">
+              <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#search" /></svg
+              ><input
+                class="field"
                 id="search-courses-input"
+                aria-label="Search classrooms"
                 type="search"
-                class="form-control"
-                placeholder="Search by title or description..."
+                placeholder="Search classrooms"
               />
-              <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+            </div>
+            <select class="field" id="course-filter" aria-label="Enrollment status">
+              <option value="">All classrooms</option>
+              <option value="approved">Enrolled</option>
+              <option value="pending">Pending</option>
+              <option value="none">Available</option>
+            </select>
+          </div>
+          <div id="all-courses-grid" class="course-grid">
+            <div class="skeleton tiles" role="status" aria-label="Loading">
+              <div><i></i><i></i><i></i></div>
+              <div><i></i><i></i><i></i></div>
+              <div><i></i><i></i><i></i></div>
+            </div>
+            <div class="skeleton tiles" role="status" aria-label="Loading">
+              <div><i></i><i></i><i></i></div>
+              <div><i></i><i></i><i></i></div>
+              <div><i></i><i></i><i></i></div>
+            </div>
+          </div>
+          <dialog id="join" aria-labelledby="join-label">
+            <div class="between">
+              <h2 id="join-label">Join a classroom</h2>
+              <button class="icon-btn" type="button" data-close aria-label="Close">
+                <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#x" /></svg>
+              </button>
+            </div>
+            <form id="join-code-form" class="form-grid">
+              <label class="form-group"
+                >Class code<input
+                  id="join-code-input"
+                  class="field"
+                  placeholder="CLS-XXXXXX"
+                  required
+                  autocapitalize="characters"
+              /></label>
+              <p>Ask your teacher for the code. They’ll review your request.</p>
+              <p id="join-error" role="alert" hidden></p>
+              <button class="btn primary">Send request</button>
             </form>
-          </section>
-        </div>
-
-        <div id="all-courses-grid" class="course-grid">
-          <p class="status-note">Loading classrooms...</p>
-        </div>
-      </main>
+          </dialog>
+        </main>
+      </div>
     </div>
-  </div>
-
-  <script type="module" src="/js/student.js"></script>
-</body>
+    <script type="module" src="/js/student.js"></script>
+  </body>
 </html>

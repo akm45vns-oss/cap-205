@@ -1,86 +1,113 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quiz Results — Adaptive Learning System</title>
-  <link rel="stylesheet" href="/css/style.css" />
-  <link rel="stylesheet" href="/css/dashboard.css" />
-  <script src="/assets/vendor/lucide.min.js" defer></script>
-  <script src="/assets/vendor/chart.umd.min.js" defer></script>
-</head>
-<body data-quiz-page="results">
-  <div class="dashboard-shell">
-    <aside class="sidebar">
-      <a href="/" class="sidebar-brand">
-        <i data-lucide="graduation-cap" width="20" height="20"></i>
-        <span>ALS Student</span>
-      </a>
-      <ul class="sidebar-nav">
-        <li><a href="/student/dashboard.html" class="sidebar-link">Dashboard</a></li>
-        <li><a href="/student/courses.html" class="sidebar-link">Courses</a></li>
-        <li><a href="/student/history.html" class="sidebar-link active">Quiz History</a></li>
-      </ul>
-      <div class="sidebar-footer">
-        <button id="logout-btn" type="button" class="btn btn-logout">Logout</button>
-      </div>
-    </aside>
-
-    <div class="dashboard-main">
-      <header class="topbar">
-        <div>
-          <h1 id="result-heading" class="topbar-title">Quiz Results</h1>
-          <p id="result-subheading" class="topbar-subtitle">Loading results...</p>
-        </div>
-        <div class="card-actions">
-          <button id="practice-again-btn" type="button" class="btn btn-primary btn-sm hidden">
-            Practice Topic Again
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quiz results · Student · Adaptive Learning System</title>
+    <link rel="icon" href="/assets/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/vendor/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/dashboard.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+  </head>
+  <body data-page="results">
+    <div class="dashboard-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Workspace">
+        <div class="between">
+          <a class="brand" href="/" aria-label="Adaptive Learning System home"
+            ><img width="33" height="33" src="/assets/mark.svg" alt="" />Adaptive<span>Learning</span></a
+          ><button id="close-nav" class="icon-btn" aria-label="Close menu">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#x" /></svg>
           </button>
-          <a href="/student/courses.html" class="btn btn-secondary btn-sm">Browse Courses</a>
-          <a href="/student/history.html" class="btn btn-secondary btn-sm">Quiz History</a>
         </div>
-      </header>
+        <h3>Student workspace</h3>
+        <nav id="nav-items"></nav>
+        <nav id="nav-classes" aria-label="My classrooms"></nav>
+        <div class="account">
+          <div class="avatar" id="avatar"></div>
+          <div>
+            <strong id="account-name"></strong>
+            <p>Student</p>
+          </div>
+          <button type="button" id="logout-btn" aria-label="Sign out" title="Sign out" class="icon-btn">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#log-out" /></svg>
+          </button>
+        </div>
+      </aside>
+      <button id="shade" aria-label="Close menu" hidden></button>
+      <div class="dashboard-main">
+        <div class="crumb">
+          <button
+            class="icon-btn"
+            id="toggle-nav"
+            aria-label="Toggle navigation"
+            aria-controls="sidebar"
+          >
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#panel-left" /></svg>
+          </button>
+          <a href="/student/dashboard.html">Student</a
+          ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#chevron-right" /></svg
+          ><span>Quiz results</span>
+          <div class="date">
+            <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#calendar-days" /></svg
+            ><span id="today"></span>
+          </div>
+        </div>
+        <main class="dashboard-content">
+          <header class="page-heading">
+            <div>
+              <h1 id="result-heading">Quiz results</h1>
+              <p><span id="result-subheading"></span></p>
+            </div>
+            <div class="actions">
+              <a href="history.html" class="btn">Quiz history</a
+              ><button class="btn primary" id="practice-again-btn" hidden>Practice again</button>
+            </div>
+          </header>
+          <section class="stats-grid">
+            <div class="stat-card">
+              <p class="stat-label">Final Score</p>
+              <p id="result-score" class="stat-value">—</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Correct Answers</p>
+              <p id="result-correct" class="stat-value">—</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Mastery Change (BKT)</p>
+              <p id="result-mastery-summary" class="stat-value" style="font-size: var(--text-xl)">—</p>
+            </div>
+          </section>
 
-      <main class="dashboard-content">
-        <section class="stats-grid">
-          <div class="stat-card">
-            <p class="stat-label">Final Score</p>
-            <p id="result-score" class="stat-value">—</p>
-          </div>
-          <div class="stat-card">
-            <p class="stat-label">Correct Answers</p>
-            <p id="result-correct" class="stat-value">—</p>
-          </div>
-          <div class="stat-card">
-            <p class="stat-label">Mastery Change (BKT)</p>
-            <p id="result-mastery-summary" class="stat-value" style="font-size: var(--text-xl);">—</p>
-          </div>
-        </section>
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title">Topic mastery</h2>
+              <span id="result-next-diff" class="badge badge-info">Next: —</span>
+            </div>
+            <p
+              id="result-recommendation"
+              class="status-note"
+              style="margin-top: 0; margin-bottom: var(--space-4)"
+            ></p>
+            <div class="chart-container">
+              <canvas id="mastery-progression-chart"></canvas>
+            </div>
+          </section>
 
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Mastery Progression Across Quiz</h2>
-            <span id="result-next-diff" class="badge badge-info">Next: —</span>
-          </div>
-          <p id="result-recommendation" class="status-note" style="margin-top: 0; margin-bottom: var(--space-4);"></p>
-          <div class="chart-container">
-            <canvas id="mastery-progression-chart"></canvas>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Question Breakdown</h2>
-          </div>
-          <div id="results-breakdown" class="status-list">
-            <p class="status-note">Loading breakdown...</p>
-          </div>
-        </section>
-      </main>
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title">Your answers</h2>
+            </div>
+            <div id="results-breakdown" class="status-list">
+              <div class="skeleton rows" role="status" aria-label="Loading">
+                <div><i></i><i></i><i></i></div>
+                <div><i></i><i></i><i></i></div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
     </div>
-  </div>
-
-  <script type="module" src="/js/quiz.js"></script>
-</body>
+    <script type="module" src="/js/quiz.js"></script>
+  </body>
 </html>
-
