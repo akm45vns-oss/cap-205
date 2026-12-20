@@ -36,7 +36,7 @@ python -m venv .venv
 # 2. Optional environment configuration
 Copy-Item .env.example .env
 
-# 3. Seed demo accounts + 3 courses + 9 topics + 135 MCQs (idempotent)
+# 3. Seed demo accounts and local sample courses. Production skips courses and enrollments.
 $env:PYTHONPATH="backend"
 .\.venv\Scripts\python.exe -m app.seed
 

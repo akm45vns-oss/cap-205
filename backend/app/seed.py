@@ -2,8 +2,8 @@ r"""
 Repeatable database seed script for demonstration accounts and sample courses.
 Creates:
 - 3 demo accounts (student@als.test, teacher@als.test, admin@als.test)
-- 3 sample courses owned by teacher@als.test (9 topics, 135 MCQs)
-- Enrolls student@als.test in the 3 sample courses
+- Outside production only, 3 sample courses with 9 topics, 135 MCQs
+  and a demo student enrollment in each course.
 
 Run from repository root:
     $env:PYTHONPATH="backend"; .\.venv\Scripts\python.exe -m app.seed
@@ -163,9 +163,17 @@ def seed_sample_courses_and_questions(teacher_id: int, student_id: int) -> None:
     )
 
 
-if __name__ == "__main__":
+def main() -> None:
     user_ids = seed_demo_users()
+    if get_settings().app_env.strip().lower() in {"production", "prod"}:
+        # Production classrooms are managed by teachers and the syllabus importer.
+        return
+
     seed_sample_courses_and_questions(
         teacher_id=user_ids["teacher@als.test"],
         student_id=user_ids["student@als.test"],
     )
+
+
+if __name__ == "__main__":
+    main()
