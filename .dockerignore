@@ -1,0 +1,12 @@
+.git
+.venv
+**/__pycache__
+**/.pytest_cache
+**/.env
+**/.env.*
+**/*.db
+**/*.db.bak*
+**/*.sqlite3
+ml/data
+ml/artifacts/*
+!ml/artifacts/oulad_risk_model.joblib

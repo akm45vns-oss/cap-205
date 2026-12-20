@@ -7,7 +7,8 @@ RUN pip install --no-cache-dir -r /app/backend/requirements.txt
 
 COPY backend /app/backend
 COPY frontend /app/frontend
-COPY ml /app/ml
+COPY ml/results/ /app/ml/results/
+COPY ml/artifacts/oulad_risk_model.joblib /app/ml/artifacts/oulad_risk_model.joblib
 
 ENV PYTHONPATH=/app/backend
 

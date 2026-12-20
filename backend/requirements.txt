@@ -20,8 +20,9 @@ bcrypt>=4.2.0
 # Machine Learning & Analytics
 numpy>=2.0.0
 pandas>=2.2.0
-scikit-learn>=1.5.0
-joblib>=1.4.0
+# Match the bundled OULAD pipeline when loading its serialized estimators.
+scikit-learn==1.9.1
+joblib==1.6.0
 matplotlib>=3.9.0
 
 # Testing

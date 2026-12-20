@@ -76,6 +76,8 @@ $env:PYTHONPATH="backend"
 
 ## Reproducing ML Training & Offline Evaluation
 
+The repository includes the trained Day-60 Random Forest at `ml/artifacts/oulad_risk_model.joblib`. Docker copies this file and the saved results into the image. Inference requires no dataset download or training. When replacing the model, use a trusted training run, match the scikit-learn and Joblib versions in `backend/requirements.txt`, and verify the reference prediction in the backend tests.
+
 Raw datasets are excluded from version control/portable inference backups due to file size. To re-run training or BKT evaluation:
 - **OULAD At-Risk Model:**
   ```powershell

@@ -249,13 +249,9 @@ def test_teacher_risk_endpoints_rbac_and_live_support_indicators(
     assert pred_missing.status_code == 503
 
 
-def test_real_saved_oulad_artifact_prediction_if_present(client, test_db_session_factory):
+def test_bundled_oulad_artifact_prediction(client, test_db_session_factory):
     """Verify the real trained OULAD Joblib model artifact predicts valid risk outputs."""
-    from app.ml.risk_predictor import DEFAULT_MODEL_PATH
-
     clear_model_cache()
-    if not DEFAULT_MODEL_PATH.exists():
-        pytest.skip("Trained OULAD artifact not present in ml/artifacts/")
 
     _seed_user(test_db_session_factory, "Teacher", "t_real@als.test", "Pass123", "teacher")
     csrf = _login(client, "t_real@als.test", "Pass123")
@@ -274,5 +270,10 @@ def test_real_saved_oulad_artifact_prediction_if_present(client, test_db_session
     )
     assert resp.status_code == 200
     data = resp.json()
-    assert 0.0 <= data["risk_probability"] <= 1.0
-    assert data["risk_category"] in ("Low Risk", "Moderate Risk", "High Risk")
+    assert data["model_name"] == "Random Forest"
+    assert data["risk_probability"] == pytest.approx(0.3109, abs=0.0001)
+    assert data["risk_category"] == "Low Risk"
+
+    overview = client.get("/api/teacher/risk-overview")
+    assert overview.status_code == 200
+    assert overview.json()["model_available"] is True

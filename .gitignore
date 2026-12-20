@@ -24,7 +24,7 @@ htmlcov/
 *.sqlite3
 postgres_data/
 
-# ML artifacts & raw datasets (large files)
+# Keep training data and other model exports local.
 ml/data/raw/
 ml/data/oulad/*.csv
 ml/data/oulad/*.zip
@@ -32,6 +32,7 @@ ml/data/*.csv
 ml/data/*.zip
 ml/artifacts/*.joblib
 ml/artifacts/*.pkl
+!ml/artifacts/oulad_risk_model.joblib
 
 # IDE & OS
 .vscode/
