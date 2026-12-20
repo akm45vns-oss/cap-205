@@ -1,0 +1,94 @@
+name: Seed Courses from Syllabus PDFs
+
+on:
+  workflow_dispatch:
+    inputs:
+      syllabus_dir:
+        description: "Folder containing syllabus PDFs"
+        required: true
+        default: "syllabus"
+        type: string
+      questions_per_unit:
+        description: "MCQs per syllabus unit (3-15; balanced easy/medium/hard)"
+        required: true
+        default: "9"
+        type: string
+      groq_model:
+        description: "Groq model ID (llama-3.3-70b-versatile is deprecated on free tier)"
+        required: true
+        default: "openai/gpt-oss-120b"
+        type: string
+      teacher_email:
+        description: "Existing teacher account email that owns the seeded courses"
+        required: true
+        default: "teacher@als.test"
+        type: string
+      auto_enroll_student_email:
+        description: "Optional student email to auto-enroll with approved status"
+        required: false
+        default: ""
+        type: string
+      dry_run:
+        description: "Validate generation without writing to Supabase"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: syllabus-seeder
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    name: Parse PDFs, Generate MCQs (Groq 3-Key Pool), Seed Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: scripts/requirements-seeder.txt
+
+      - name: Install seeder dependencies
+        run: pip install -r scripts/requirements-seeder.txt
+
+      - name: Run syllabus seeding pipeline
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
+          GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
+          GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
+          SYLLABUS_DIR: ${{ inputs.syllabus_dir }}
+          QUESTIONS_PER_UNIT: ${{ inputs.questions_per_unit }}
+          GROQ_MODEL: ${{ inputs.groq_model }}
+          SEED_TEACHER_EMAIL: ${{ inputs.teacher_email }}
+          AUTO_ENROLL_STUDENT_EMAIL: ${{ inputs.auto_enroll_student_email }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(
+            --syllabus-dir "$SYLLABUS_DIR"
+            --questions-per-unit "$QUESTIONS_PER_UNIT"
+            --model "$GROQ_MODEL"
+            --teacher-email "$SEED_TEACHER_EMAIL"
+            --auto-enroll-student-email "$AUTO_ENROLL_STUDENT_EMAIL"
+            --checkpoint-file "state/checkpoint.json"
+          )
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          python scripts/seed_from_syllabus.py "${args[@]}"
+
+      - name: Upload checkpoint artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: syllabus-seed-checkpoint-${{ github.run_id }}
+          path: state/checkpoint.json
+          if-no-files-found: ignore
+          retention-days: 30
