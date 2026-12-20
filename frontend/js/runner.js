@@ -9,7 +9,7 @@ export function setTitle(title, course, id) {
 
 export function question({ q, index, total, completed, meta, answer, choose, controls, steps = "" }) {
   $("stage").innerHTML =
-    `<div class="between small"><strong>Question ${index + 1} of ${total}</strong><span class="muted" id="question-meta">${esc(meta)}</span></div>
+    `<div class="question-panel"><div class="between small"><strong>Question ${index + 1} of ${total}</strong><span class="muted" id="question-meta">${esc(meta)}</span></div>
     <progress aria-label="Answered" id="answered" value="${completed}" max="${total}"></progress>
     <section class="question enter"><h1 id="prompt" tabindex="-1">${esc(q.question_text)}</h1>
     <fieldset aria-labelledby="prompt" id="options">${q.options
@@ -22,7 +22,7 @@ export function question({ q, index, total, completed, meta, answer, choose, con
       )
       .join("")}</fieldset>
     <div id="feedback" role="status" hidden></div>
-    <div class="runner-controls">${controls}</div></section>${steps}
+    <div class="runner-controls">${controls}</div></section></div>${steps}
     <p class="hint">${icon("keyboard")} 1–${q.options.length} or A–${String.fromCharCode(64 + q.options.length)} to select · Enter to continue${steps ? " · ← → to navigate" : ""}</p>`;
   const radios = [...$("options").querySelectorAll("input")];
   for (const item of radios) item.onchange = () => choose(Number(item.value));

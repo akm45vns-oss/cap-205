@@ -275,3 +275,162 @@
     height: 37px;
   }
 }
+
+/* The navigation stays outside the question, even on small screens. */
+.focus-head {
+  background: var(--paper);
+}
+.focus-main {
+  max-width: 850px;
+  padding-block: clamp(24px, 4vw, 55px);
+}
+.question-panel,
+.focus-mode .steps-nav,
+.score-card,
+.focus-mode .review {
+  background: var(--paper);
+  border: var(--border);
+  border-radius: var(--panel);
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.question-panel {
+  padding: clamp(23px, 2.5vw, 38px);
+}
+.focus-mode .steps-nav {
+  align-self: start;
+  margin: 0;
+  padding: 20px;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.steps-nav strong {
+  display: block;
+  color: var(--ink);
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+.steps-nav nav button {
+  position: relative;
+  font-weight: 550;
+}
+.steps-nav .flagged:after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: -4px;
+  border-radius: 50%;
+  background: #bb7211;
+  border: 2px solid var(--paper);
+  width: 11px;
+  height: 11px;
+}
+.steps-nav #mark-review {
+  width: 100%;
+  min-height: 40px;
+  height: auto;
+  letter-spacing: -0.01em;
+  font-size: 13px;
+}
+#mark-review[aria-pressed="true"] {
+  color: var(--warning);
+  background: var(--warning-bg);
+  border-color: var(--warning-bg);
+}
+#mark-review[aria-pressed="true"] .ico {
+  fill: currentColor;
+}
+.review-queue {
+  border-block: var(--border);
+  padding-bottom: 16px;
+  margin: 14px 0;
+}
+.review-queue p {
+  margin: 12px 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+.focus-mode .hint {
+  margin: 20px auto;
+}
+.focus-mode .review {
+  margin-top: 14px;
+  padding: 21px;
+}
+.focus-mode .score-card {
+  background: var(--ivory);
+  margin-bottom: 26px;
+}
+.focus-mode .score-card h1 {
+  font-size: clamp(28px, 4vw, 42px);
+}
+#stage:has(.steps-nav) {
+  display: grid;
+  gap: 20px;
+}
+@media (min-width: 990px) {
+  .focus-main:has(.steps-nav) {
+    max-width: 1110px;
+  }
+  #stage:has(.steps-nav) {
+    grid-template-columns: minmax(0, 1fr) 246px;
+    gap: 0 24px;
+  }
+  .focus-mode .hint {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .focus-mode .steps-nav {
+    position: sticky;
+    top: 20px;
+  }
+}
+@media (max-width: 989px) {
+  .focus-mode .steps-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .focus-mode .steps-nav nav {
+    order: 3;
+    width: 100%;
+  }
+  .steps-nav #mark-review {
+    width: auto;
+  }
+  .steps-nav strong {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .focus-mode .question-panel {
+    padding: 18px 15px;
+  }
+  .focus-main {
+    padding: 14px 12px 28px;
+  }
+  #prompt {
+    font-size: 19px;
+  }
+  #stage:has(.steps-nav) {
+    gap: 12px;
+  }
+  .focus-mode .steps-nav {
+    padding: 14px;
+  }
+  .steps-nav #mark-review {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .steps-nav #count {
+    font-size: 12px;
+  }
+  .focus-main progress {
+    margin-bottom: 18px;
+  }
+  .question-panel .between {
+    font-size: 12px;
+  }
+}

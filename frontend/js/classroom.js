@@ -424,6 +424,27 @@ export async function classroom() {
       courses
         .map((c) => `<article class="assignment" data-source="${c.id}">${render(c)}</article>`)
         .join("") || empty("No public courses yet", "You can create a custom set in Question sets.");
+    const find = $("find-material");
+    const filter = $("assignment-filter");
+    function filterLibrary() {
+      const query = find.value.trim().toLowerCase();
+      const entries = list.querySelectorAll("[data-source]");
+      let matches = 0;
+      entries.forEach((row, i) => {
+        const c = courses[i];
+        const assigned = c.assigned || c.sets.some((s) => s.assigned);
+        const byName = c.title.toLowerCase().includes(query);
+        const bySet = c.sets.some((s) => s.title.toLowerCase().includes(query));
+        row.hidden = (!byName && !bySet) || (filter.value === "assigned" && !assigned);
+        if (!row.hidden) matches++;
+        const details = row.querySelector("details");
+        if (details && query) details.open = !byName && bySet;
+      });
+      $("no-material").hidden = !courses.length || !!matches;
+    }
+    find.oninput = filterLibrary;
+    filter.onchange = filterLibrary;
+    filterLibrary();
     list.onclick = async (e) => {
       const btn = e.target.closest("[data-kind]");
       if (!btn) return;
@@ -439,6 +460,7 @@ export async function classroom() {
         item.assigned = updated.assigned;
         cached.delete("results");
         row.innerHTML = render(course);
+        filterLibrary();
         if (expanded) row.querySelector("details").open = true;
         row
           .querySelector(`[data-kind="${kind}"][data-item="${item.id}"]`)

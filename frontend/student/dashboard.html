@@ -69,32 +69,15 @@
                 <div><i></i><i></i><i></i></div>
               </div>
             </section>
-            <section class="stats-grid">
-              <div class="stat-card">
-                <span class="stat-label"
-                  ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#book-open" /></svg
-                  >Classrooms</span
-                ><strong class="stat-value loading-value" id="stat-enrolled-courses"></strong>
+            <section class="card week-card">
+              <div class="card-header">
+                <h2>This week</h2>
+                <span class="small muted" id="week-label"></span>
               </div>
-              <div class="stat-card">
-                <span class="stat-label"
-                  ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#target" /></svg>Est.
-                  mastery</span
-                ><strong class="stat-value loading-value" id="stat-overall-mastery"></strong>
+              <div id="week-days" class="week-days">
+                <div class="loading-line" aria-label="Loading"></div>
               </div>
-              <div class="stat-card">
-                <span class="stat-label"
-                  ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#list-checks" /></svg
-                  >Answers</span
-                ><strong class="stat-value loading-value" id="stat-total-attempts"></strong>
-              </div>
-              <div class="stat-card">
-                <span class="stat-label"
-                  ><svg class="ico" aria-hidden="true">
-                    <use href="/assets/icons.svg#chart-no-axes-column" /></svg
-                  >Accuracy</span
-                ><strong class="stat-value loading-value" id="stat-accuracy"></strong>
-              </div>
+              <p class="small" id="week-text"></p>
             </section>
           </div>
           <section>
@@ -111,6 +94,33 @@
                 <div><i></i><i></i><i></i></div>
                 <div><i></i><i></i><i></i></div>
               </div>
+            </div>
+          </section>
+          <section class="stats-grid practice-totals" aria-label="All-time practice">
+            <div class="stat-card">
+              <span class="stat-label"
+                ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#book-open" /></svg
+                >Classrooms</span
+              ><strong class="stat-value loading-value" id="stat-enrolled-courses"></strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label"
+                ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#target" /></svg>Topic
+                mastery</span
+              ><strong class="stat-value loading-value" id="stat-overall-mastery"></strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label"
+                ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#list-checks" /></svg
+                >Answers</span
+              ><strong class="stat-value loading-value" id="stat-total-attempts"></strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label"
+                ><svg class="ico" aria-hidden="true">
+                  <use href="/assets/icons.svg#chart-no-axes-column" /></svg
+                >Accuracy</span
+              ><strong class="stat-value loading-value" id="stat-accuracy"></strong>
             </div>
           </section>
           <div class="two-col">

@@ -7,17 +7,17 @@
 }
 :root {
   --paper: #fff;
-  --canvas: #f7f8fa;
-  --subtle: #f0f2f5;
-  --line: #e1e4ea;
-  --edge: #d1d6df;
-  --color-navy-900: #171b26;
+  --canvas: #f6f7f4;
+  --subtle: #eef1ed;
+  --line: #dfe5de;
+  --edge: #cbd5ce;
+  --color-navy-900: #172c27;
   --ink: var(--color-navy-900);
-  --muted: #5d6677;
-  --accent: #214fe3;
-  --accent-strong: #173cb9;
-  --tint: #edf2ff;
-  --accent-line: #bbcaff;
+  --muted: #5a6964;
+  --accent: #09634e;
+  --accent-strong: #064937;
+  --tint: #e3f2ea;
+  --accent-line: #94c4b2;
   --success: #11714c;
   --success-bg: #eaf8f1;
   --warning: #935400;
@@ -33,14 +33,17 @@
   --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;
-  --radius: 7px;
-  --panel: 12px;
+  --ivory: #f8f8ef;
+  --sage: #e2edda;
+  --display: Georgia, "Times New Roman", serif;
+  --radius: 8px;
+  --panel: 14px;
   --border: 1px solid var(--line);
-  --shadow: 0 1px 2px #191e290a;
-  --float: 0 12px 36px #171b261c, 0 2px 6px #171b260a;
+  --shadow: 0 2px 3px #182a2005, 0 1px 1px #182a2005;
+  --float: 0 12px 36px #172c271c, 0 2px 6px #172c270a;
   --small: 13px;
   --body: 14px;
-  --title: clamp(26px, 2vw, 32px);
+  --title: clamp(27px, 2.35vw, 36px);
   --speed: 160ms;
   --motion: transform var(--speed) ease, opacity var(--speed) ease;
   font:
@@ -118,7 +121,7 @@ h1 {
   font-weight: 660;
 }
 h2 {
-  font-size: 18px;
+  font-size: 19px;
   line-height: 1.35;
   letter-spacing: -0.03em;
 }
@@ -162,7 +165,7 @@ small,
   clip-path: inset(50%);
 }
 :focus-visible {
-  outline: 3px solid var(--accent-line);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .ico {
@@ -190,7 +193,7 @@ small,
   margin-right: 9px;
 }
 .brand span {
-  font-weight: 460;
+  font-weight: 530;
   margin-left: 0.21em;
 }
 .brand:hover {

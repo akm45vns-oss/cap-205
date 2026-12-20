@@ -235,6 +235,20 @@
               Add a course with all its topics and published sets, or choose individual sets. Only work
               started in this classroom counts toward class performance.
             </p>
+            <div class="filters material-filters">
+              <input
+                type="search"
+                id="find-material"
+                class="field"
+                placeholder="Find a course or set"
+                aria-label="Search courses and sets"
+              />
+              <select class="field" id="assignment-filter" aria-label="Filter assignments">
+                <option value="">All courses</option>
+                <option value="assigned">Assigned</option>
+              </select>
+            </div>
+            <p id="no-material" hidden>No matching courses or question sets.</p>
             <div id="assignment-list">
               <div class="skeleton rows" role="status" aria-label="Loading">
                 <div><i></i><i></i><i></i></div>

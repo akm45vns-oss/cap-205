@@ -98,8 +98,8 @@ function renderMasteryChart(res) {
         {
           label: "Estimated Mastery (%)",
           data: values,
-          borderColor: "#214fe3",
-          backgroundColor: "rgba(33, 79, 227, 0.12)",
+          borderColor: "#09634e",
+          backgroundColor: "rgba(9, 99, 78, 0.10)",
           fill: true,
           tension: 0.2,
           pointRadius: 5,

@@ -41,6 +41,41 @@ function displayClasses(all) {
     };
   }
   if (!$("pending-links")) return;
+  const materials = all.filter((c) => c.is_public);
+  const links = $("public-materials");
+  links.innerHTML =
+    materials
+      .slice(0, 6)
+      .map(
+        (c) => `<article class="status-row">
+    ${courseIcon(c.title)}<div><h3><a href="course.html?id=${c.id}">${esc(c.title)}</a></h3><p>${c.topic_count} topics · Open practice</p></div>
+    <div class="actions"><a class="btn btn-sm" href="course.html?id=${c.id}#new-set">${icon("plus")} New set</a><a class="icon-btn" aria-label="Manage ${esc(c.title)}" href="course.html?id=${c.id}">${icon("chevron-right")}</a></div>
+  </article>`,
+      )
+      .join("") ||
+    empty(
+      "No courses yet",
+      "Share practice questions with all students by creating a public course.",
+      "book-open",
+    );
+  if (!courses.length) {
+    $("teaching-start").hidden = false;
+    $("teaching-metrics").hidden = true;
+    $("class-overview").hidden = true;
+    $("teaching-heatmap").hidden = true;
+    $("assignment-links").innerHTML = `<div class="card-header"><h2>Teaching tools</h2></div>
+    <a class="status-row" href="courses.html#new-course">${icon("book-open")}<div><strong>Create a course</strong><p>Open to all students</p></div>${icon("arrow-right")}</a>
+    <a class="status-row" href="questions.html">${icon("clipboard-list")}<div><strong>Question bank</strong><p>Write or edit practice questions</p></div>${icon("arrow-right")}</a>`;
+    document.querySelector(".page-heading [data-dialog=new-class]").hidden = true;
+  } else {
+    $("class-shortcuts").innerHTML = courses
+      .slice(0, 5)
+      .map(
+        (c) =>
+          `<a class="status-row" href="course.html?id=${c.id}#assignments"><div><strong>${esc(c.title)}</strong><p>Assign a course or set</p></div>${icon("arrow-right")}</a>`,
+      )
+      .join("");
+  }
   const pending = courses.filter((c) => c.pending_count);
   $("stat-my-courses").textContent = courses.length;
   $("stat-pending").textContent = pending.reduce((n, c) => n + c.pending_count, 0);
@@ -229,6 +264,7 @@ workspace("teacher", async (page) => {
   if (page === "questions") return (await import("./bank.js")).bank();
   if (page === "risk-alerts") return (await import("./support.js")).support();
   createClass();
+  if (open && location.hash === "#new-course") $("new-class").showModal();
   await Promise.all([
     fetchTeacherCourses().then(displayClasses),
     page === "dashboard" ? displayAnalytics() : null,

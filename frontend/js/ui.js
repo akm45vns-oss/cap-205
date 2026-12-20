@@ -106,9 +106,102 @@ export function detailNav(course) {
   const back = document.querySelector(".page-heading .back");
   back.href = key + ".html";
   back.innerHTML = icon("arrow-left") + label + "s";
-  document.querySelectorAll("#nav-items a").forEach((a) => {
+  document.querySelectorAll("#nav-items a, .mobile-dock a").forEach((a) => {
     if (a.pathname.endsWith("/" + key + ".html")) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
+  });
+}
+// A shared keyboard entry point. Load the catalog only when search is requested.
+function quickSearch(role) {
+  const trigger = document.createElement("button");
+  trigger.className = "launch-search";
+  trigger.type = "button";
+  trigger.setAttribute("aria-label", "Search workspace");
+  trigger.setAttribute("aria-haspopup", "dialog");
+  trigger.innerHTML = `${icon("search")}<span>Search</span><kbd>${/Mac|iPhone/.test(navigator.platform) ? "⌘" : "Ctrl"} K</kbd>`;
+  document.querySelector(".crumb").append(trigger);
+
+  const dialog = document.createElement("dialog");
+  dialog.className = "workspace-search";
+  dialog.setAttribute("aria-label", "Search workspace");
+  dialog.innerHTML = `<div class="search-head">${icon("search")}<input type="search" autocomplete="off" aria-label="Find a page or course" placeholder="Search pages and courses" /><button data-close class="icon-btn" aria-label="Close search">${icon("x")}</button></div>
+  <div class="search-links"></div><p class="search-hint" role="status"></p>`;
+  document.body.append(dialog);
+  const field = dialog.querySelector("input");
+  const list = dialog.querySelector(".search-links");
+  const hint = dialog.querySelector(".search-hint");
+  const pages = [...$("nav-items").querySelectorAll("a")].map((a) => ({
+    label: a.textContent.trim(),
+    href: a.href,
+    type: "Page",
+  }));
+  let entries = pages,
+    index = 0;
+  function highlight(next) {
+    const rows = [...list.children];
+    if (!rows.length) return;
+    index = (next + rows.length) % rows.length;
+    rows.forEach((row, i) => row.classList.toggle("highlight", i === index));
+    rows[index].scrollIntoView({ block: "nearest" });
+  }
+  function render() {
+    const query = field.value.trim().toLowerCase();
+    const matches = entries.filter((row) => (row.label + " " + row.type).toLowerCase().includes(query));
+    list.innerHTML = matches
+      .map(
+        (row) =>
+          `<a href="${esc(row.href)}">${icon(row.type === "Classroom" ? "graduation-cap" : row.type === "Course" ? "book-open" : "arrow-up-right")}<span>${esc(row.label)}</span><small>${row.type}</small></a>`,
+      )
+      .join("");
+    hint.textContent = matches.length
+      ? "Use ↑ ↓ to choose, Enter to open or Esc to close."
+      : "No results. Try a shorter name.";
+    highlight(0);
+  }
+  field.oninput = render;
+  field.onkeydown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      list.children[index]?.click();
+    }
+    if (["ArrowDown", "ArrowUp"].includes(e.key)) {
+      e.preventDefault();
+      highlight(index + (e.key === "ArrowDown" ? 1 : -1));
+    }
+  };
+  trigger.onclick = async () => {
+    dialog.showModal();
+    field.value = "";
+    field.focus();
+    entries = pages;
+    render();
+    hint.textContent = "Loading courses…";
+    try {
+      const api = await import("./api.js");
+      const student = role === "student";
+      const sources = student
+        ? await Promise.all([api.fetchStudentCourses(), api.fetchStudentClassrooms()])
+        : [await api.fetchTeacherCourses()];
+      entries = pages.concat(
+        sources
+          .flat()
+          .map((c) => ({
+            label: c.title,
+            type: c.is_public ? "Course" : "Classroom",
+            href: `/${student ? "student" : "teacher"}/course.html?id=${c.id}`,
+          })),
+      );
+      if (dialog.open) render();
+    } catch {
+      hint.textContent = "Courses couldn’t load. Close and reopen to retry.";
+    }
+  };
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !e.altKey) {
+      if (document.querySelector("dialog[open]") || document.body.classList.contains("nav-open")) return;
+      e.preventDefault();
+      trigger.click();
+    }
   });
 }
 function setupNav(role, page) {
@@ -126,6 +219,20 @@ function setupNav(role, page) {
     day: "numeric",
     year: "numeric",
   });
+  if (role === "student") {
+    const bar = document.createElement("nav");
+    bar.className = "mobile-dock";
+    bar.setAttribute("aria-label", "Student shortcuts");
+    const short = ["Home", "Courses", "Classes", "History", "Marks"];
+    bar.innerHTML = routes.student
+      .map(
+        ([key, label, glyph], i) =>
+          `<a href="/student/${key}.html" aria-label="${label}" ${key === active ? 'aria-current="page"' : ""}>${icon(glyph)}${short[i]}</a>`,
+      )
+      .join("");
+    document.querySelector(".dashboard-main").append(bar);
+  }
+  quickSearch(role);
   const toggle = $("toggle-nav");
   const mobile = matchMedia("(max-width: 850px)");
   function setOpen(open) {
@@ -229,7 +336,13 @@ export async function workspace(role, load) {
       $("account-name").textContent = user.full_name;
       $("avatar").textContent = initials(user.full_name);
     }
-    if ($("greeting")) $("greeting").textContent = "Welcome back, " + user.full_name.split(" ")[0];
+    if ($("greeting")) {
+      const hour = new Date().getHours();
+      $("greeting").textContent =
+        (hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening") +
+        ", " +
+        user.full_name.trim().split(" ")[0];
+    }
     await load(page, user);
   } catch (err) {
     if (err.status === 401) return location.replace("/login.html");

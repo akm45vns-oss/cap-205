@@ -26,7 +26,8 @@ function results(res) {
 function attempt(sub) {
   const questions = sub.questions,
     total = questions.length,
-    choices = new Map();
+    choices = new Map(),
+    flagged = new Set();
   let current = 0,
     sending = false;
   function warn(event) {
@@ -41,6 +42,15 @@ function attempt(sub) {
   dialog.innerHTML = `<h2 id="confirm-heading">Submit your answers?</h2><p>All ${total} questions answered. You can’t change your choices after submitting.</p>
    <div class="actions"><button class="btn" id="cancel-submit">Keep reviewing</button><button class="btn primary" id="confirm-submit">Submit answers</button></div>`;
   document.body.append(dialog);
+  const review = document.createElement("div");
+  review.className = "review-queue";
+  dialog.querySelector("p").after(review);
+  review.onclick = (e) => {
+    const target = e.target.closest("[data-review]");
+    if (!target) return;
+    dialog.close();
+    show(Number(target.dataset.review));
+  };
   $("cancel-submit").onclick = () => dialog.close();
   $("confirm-submit").onclick = async () => {
     if (sending || choices.size !== total) return;
@@ -76,10 +86,17 @@ function attempt(sub) {
     $("answered").value = choices.size;
     $("count").textContent = `${choices.size} of ${total} answered`;
     const step = $("step-" + current);
+    const marked = flagged.has(current);
+    $("mark-review").setAttribute("aria-pressed", String(marked));
+    $("mark-review").innerHTML = icon("bookmark") + (marked ? "Marked for review" : "Mark for review");
+    step.classList.toggle("flagged", marked);
     if (choices.has(questions[current].question_id)) {
       step.classList.add("done");
-      step.setAttribute("aria-label", `Question ${current + 1}, answered`);
     }
+    step.setAttribute(
+      "aria-label",
+      `Question ${current + 1}${step.classList.contains("done") ? ", answered" : ""}${marked ? ", marked for review" : ""}`,
+    );
     $("forward").innerHTML =
       (current < total - 1
         ? "Next question"
@@ -103,14 +120,19 @@ function attempt(sub) {
         update();
       },
       controls: `<button id="back" class="btn" ${index ? "" : "disabled"}>${icon("arrow-left")} Previous</button><button class="btn primary" id="forward"></button>`,
-      steps: `<div class="steps-nav"><span id="count"></span><nav aria-label="Jump to question">${questions
+      steps: `<aside class="steps-nav"><div><strong>Questions</strong><span id="count"></span></div><nav aria-label="Jump to question">${questions
         .map((item, i) => {
           const done = choices.has(item.question_id);
-          return `<button id="step-${i}" class="${done ? "done" : ""}" aria-label="Question ${i + 1}${done ? ", answered" : ""}" ${i === index ? 'aria-current="step"' : ""}>${i + 1}</button>`;
+          return `<button id="step-${i}" class="${done ? "done" : ""} ${flagged.has(i) ? "flagged" : ""}" aria-label="Question ${i + 1}${done ? ", answered" : ""}${flagged.has(i) ? ", marked for review" : ""}" ${i === index ? 'aria-current="step"' : ""}>${i + 1}</button>`;
         })
-        .join("")}</nav></div>`,
+        .join("")}</nav><button class="btn" type="button" id="mark-review"></button></aside>`,
     });
     update();
+    $("mark-review").onclick = () => {
+      if (flagged.has(current)) flagged.delete(current);
+      else flagged.add(current);
+      update();
+    };
     $("back").onclick = () => show(index - 1);
     $("forward").onclick = forward;
     questions.forEach((_, i) => ($("step-" + i).onclick = () => show(i)));
@@ -118,8 +140,16 @@ function attempt(sub) {
   function forward() {
     if (current < total - 1) return show(current + 1);
     const missed = questions.findIndex((q) => !choices.has(q.question_id));
-    if (missed < 0) dialog.showModal();
-    else {
+    if (missed < 0) {
+      review.hidden = !flagged.size;
+      review.innerHTML = flagged.size
+        ? `<p>Marked for review</p><div class="actions">${[...flagged]
+            .sort((a, b) => a - b)
+            .map((i) => `<button class="btn btn-sm" data-review="${i}">Question ${i + 1}</button>`)
+            .join("")}</div>`
+        : "";
+      dialog.showModal();
+    } else {
       show(missed);
       $("feedback").hidden = false;
       $("feedback").textContent = "Choose an answer here before submitting.";

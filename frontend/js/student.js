@@ -41,16 +41,65 @@ function joinButton(course) {
   const rejected = course.enrollment_status === "rejected";
   return `${rejected ? '<span class="badge badge-error">Declined</span>' : ""}<button class="btn btn-sm primary" data-enroll="${course.id}">${rejected ? "Request again" : "Request to join"}</button>`;
 }
+let savedCourses = new Set();
+let savedKey;
+function library(userId) {
+  savedKey = "als:bookmarks:" + userId;
+  try {
+    const ids = JSON.parse(localStorage.getItem(savedKey) || "[]");
+    if (Array.isArray(ids)) savedCourses = new Set(ids.filter(Number.isInteger));
+  } catch {
+    /* Bookmarks are optional in private browsing. */
+  }
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-bookmark]");
+    if (!btn) return;
+    const id = Number(btn.dataset.bookmark);
+    const saved = !savedCourses.has(id);
+    if (saved) savedCourses.add(id);
+    else savedCourses.delete(id);
+    btn.setAttribute("aria-pressed", String(saved));
+    btn.title = saved ? "Remove bookmark" : "Save course";
+    document.dispatchEvent(new Event("bookmarks-changed"));
+    try {
+      localStorage.setItem(savedKey, JSON.stringify([...savedCourses]));
+      toast(saved ? "Course saved on this device." : "Bookmark removed.");
+    } catch {
+      toast("Storage unavailable. This change will last until you leave the page.");
+    }
+  });
+}
+function illustration(title) {
+  return (
+    [
+      [/optim|math|stat/i, "model"],
+      [/vision|artificial|learning|machine/i, "vision"],
+      [/data|sql/i, "data"],
+      [/knowledge|history|english/i, "book"],
+      [/front|web|html|python/i, "code"],
+      [/java|logic|program/i, "logic"],
+    ].find(([test]) => test.test(title))?.[1] || "book"
+  );
+}
 function courseCard(c) {
-  if (c.is_public)
+  if (c.is_public) {
+    const art = illustration(c.title);
+    const saved = savedCourses.has(c.id);
     return `<article class="card course-card open-course">
-    <div class="between">${courseIcon(c.title)}<span class="small muted">${c.topic_count} topics · ${c.published_sets_count} sets</span></div>
-    <h3><a href="${classUrl(c.id)}">${esc(c.title)}</a></h3>
-    ${c.description ? `<p class="clamp">${esc(c.description)}</p>` : ""}
-    <div class="actions">
-      <button class="btn btn-sm primary" data-start="${c.id}" ${c.topic_count || c.published_sets_count ? "" : "disabled"}>${icon("play")} Start practicing</button>
-      <a class="btn btn-sm plain" href="${classUrl(c.id)}#topics">View topics ${icon("arrow-right")}</a>
-    </div></article>`;
+      <div class="subject-art art-${art}">
+        <svg viewBox="0 0 200 128" aria-hidden="true"><use href="/assets/subjects.svg#${art}"/></svg>
+      </div>
+      <button type="button" class="icon-btn pin" title="${saved ? "Remove bookmark" : "Save course"}" aria-pressed="${saved}" aria-label="Save ${esc(c.title)}" data-bookmark="${c.id}">${icon("bookmark")}</button>
+      <div class="subject-info">
+        <h3><a href="${classUrl(c.id)}">${esc(c.title)}</a></h3>
+        <p>${c.topic_count} ${c.topic_count === 1 ? "topic" : "topics"}<span>·</span>${c.published_sets_count} ${c.published_sets_count === 1 ? "question set" : "question sets"}</p>
+      </div>
+      <div class="actions">
+        <button class="btn btn-sm primary" data-start="${c.id}" ${c.topic_count || c.published_sets_count ? "" : "disabled"}>${icon("play")} Start practicing</button>
+        <a class="btn btn-sm plain" href="${classUrl(c.id)}#topics">View topics ${icon("arrow-right")}</a>
+      </div>
+    </article>`;
+  }
   return `<article class="card course-card" data-course="${c.id}">
    <div class="between">${courseIcon(c.title)}<span class="small muted">${c.is_enrolled ? "Enrolled" : "Classroom"}</span></div>
    <h3>${c.is_enrolled ? `<a href="${classUrl(c.id)}">${esc(c.title)}</a>` : esc(c.title)}</h3>
@@ -86,29 +135,58 @@ function enrollmentActions(courses) {
   });
 }
 
+function weekSummary(items) {
+  // Compare calendar dates in local time. Do not count unfinished attempts as study days.
+  const now = new Date();
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const completed = items
+    .filter((i) => i.status !== "in_progress")
+    .map((i) => new Date(i.date).toDateString());
+  let count = 0;
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday);
+    d.setDate(d.getDate() + i);
+    const done = completed.includes(d.toDateString());
+    if (done) count++;
+    return `<div class="${done ? "studied" : ""}" ${d.toDateString() === now.toDateString() ? 'aria-current="date"' : ""}>
+      <span>${d.toLocaleDateString(undefined, { weekday: "short" })}</span>
+      <b>${done ? icon("check") + `<span class="sr-only">Completed work on ${date(d)}</span>` : d.getDate()}</b></div>`;
+  });
+  $("week-days").innerHTML = days.join("");
+  $("week-label").textContent = now.toLocaleDateString(undefined, { month: "short", year: "numeric" });
+  $("week-text").textContent = count
+    ? `You practiced on ${count} ${count === 1 ? "day" : "days"} this week.`
+    : "Complete a quiz or question set to mark your first study day this week.";
+}
+
 async function dashboard() {
   const classrooms = Promise.all([fetchStudentClassrooms(), fetchStudentCourses()]).then(
     ([courses, publicCourses]) => {
       const enrolled = courses.filter((c) => c.is_enrolled);
       $("stat-enrolled-courses").textContent = enrolled.length;
       sidebarCourses(enrolled, "student");
-      const open = !enrolled.length && publicCourses.length;
-      $("my-classes").textContent = open
-        ? "Open courses"
+      const saved = publicCourses.filter((c) => savedCourses.has(c.id));
+      const showCourses = saved.length || (!enrolled.length && publicCourses.length);
+      const selection = showCourses
+        ? [...saved, ...publicCourses.filter((c) => !savedCourses.has(c.id))]
+        : enrolled.length
+          ? enrolled
+          : courses;
+      $("my-classes").textContent = showCourses
+        ? "My courses"
         : enrolled.length
           ? "My classrooms"
           : "Explore classrooms";
-      $("browse-all").href = open ? "courses.html" : "classrooms.html";
+      $("browse-all").href = showCourses ? "courses.html" : "classrooms.html";
       $("enrolled-courses-list").innerHTML =
-        (open ? publicCourses : enrolled.length ? enrolled : courses)
-          .slice(0, 3)
-          .map(courseCard)
-          .join("") || empty("No classrooms yet", "Join with a code from your teacher.");
+        selection.slice(0, 3).map(courseCard).join("") ||
+        empty("No classrooms yet", "Join with a code from your teacher.");
       enrollmentActions(courses);
       return courses;
     },
   );
   const recent = fetchStudentProfile().then(({ history: items }) => {
+    weekSummary(items);
     $("recent-practice").innerHTML =
       items
         .slice(0, 5)
@@ -142,14 +220,14 @@ async function dashboard() {
       ? "Your teacher needs to approve your request before you start."
       : "Choose a classroom to find practice topics and question sets.";
   const action = resume
-    ? `<a href="${resume.result_url}" class="btn primary">${icon("play")} Resume quiz</a>`
+    ? `<a href="${resume.result_url}" class="btn primary">${icon("play")} Resume ${resume.kind === "question_set" ? "set" : "quiz"}</a>`
     : rec
       ? practice(rec.topic_id, "Start practice", true)
       : `<a href="classrooms.html" class="btn primary">Browse classrooms ${icon("arrow-right")}</a>`;
   $("recommendation-box").innerHTML =
-    `<div class="next-copy"><span class="kicker">${icon("target")}${resume ? "Continue practice" : rec ? "Suggested practice" : "Get started"}</span>
+    `<div class="next-copy"><span class="kicker">${icon("target")}${resume ? "Continue where you left off" : rec ? "Up next" : "Get started"}</span>
    <h2>${esc(title)}</h2><p>${esc(detail)}${!resume && rec ? " · " + esc(rec.recommended_difficulty) : ""}</p>${action}</div>
-   <img src="/assets/study.webp" width="1536" height="1024" alt="">`;
+   <div class="scene" aria-hidden="true"></div>`;
   const all = progress.all_topics;
   $("topic-mastery-list").innerHTML =
     all
@@ -190,6 +268,38 @@ async function browse() {
     input = $("search-courses-input"),
     status = $("course-filter");
   const cards = new Map();
+  let onlySaved = false;
+  if (open) {
+    const saved = $("saved-only");
+    const updateCount = () => {
+      $("saved-count").textContent = courses.filter((c) => savedCourses.has(c.id)).length;
+    };
+    updateCount();
+    saved.onclick = () => {
+      onlySaved = !onlySaved;
+      saved.setAttribute("aria-pressed", String(onlySaved));
+      display();
+    };
+    document.addEventListener("bookmarks-changed", () => {
+      updateCount();
+      display();
+    });
+    const options = document.querySelectorAll("[data-view]");
+    const choose = (view) => {
+      grid.classList.toggle("as-list", view === "list");
+      options.forEach((btn) => btn.setAttribute("aria-pressed", String(view === btn.dataset.view)));
+    };
+    for (const option of options)
+      option.onclick = () => {
+        choose(option.dataset.view);
+        try {
+          localStorage.setItem("als:course-view", option.dataset.view);
+        } catch {}
+      };
+    try {
+      choose(localStorage.getItem("als:course-view") === "list" ? "list" : "grid");
+    } catch {}
+  }
   function display() {
     const query = input.value.trim().toLowerCase();
     for (const c of courses) {
@@ -199,8 +309,17 @@ async function browse() {
       }
       const available = status?.value === "none" && c.enrollment_status === "rejected";
       cards.get(c.id).hidden =
+        (onlySaved && !savedCourses.has(c.id)) ||
         (!available && status?.value && status.value !== c.enrollment_status) ||
         ![c.title, c.teacher_name, c.description, c.class_code].join(" ").toLowerCase().includes(query);
+    }
+    if (open && courses.length) {
+      const blank = $("no-courses");
+      blank.querySelector("strong").textContent = onlySaved && !query ? "No saved courses yet" : message;
+      blank.querySelector("p").textContent =
+        onlySaved && !query
+          ? "Turn off Saved and use a course’s bookmark to keep it here."
+          : "Try another search.";
     }
     $("no-courses").hidden = [...cards.values()].some((c) => !c.hidden);
   }
@@ -210,6 +329,15 @@ async function browse() {
   if (status) status.onchange = display;
   display();
   if (open) return;
+  if (!courses.length) {
+    document.querySelector(".filters").hidden = true;
+    $("no-courses").innerHTML = `<section class="next-card teaching-start">
+       <div class="next-copy"><span class="kicker">${icon("graduation-cap")} Teacher-led study</span>
+       <h2>No classrooms yet</h2>
+       <p>Use your teacher’s code to request a place. While you wait for approval, practice privately in Courses.</p>
+       <a class="btn" href="courses.html">Browse courses ${icon("arrow-right")}</a></div>
+       <div class="scene" aria-hidden="true"></div></section>`;
+  }
   $("join-code-form").onsubmit = async (e) => {
     e.preventDefault();
     const code = $("join-code-input").value.trim().toUpperCase();
@@ -239,6 +367,10 @@ async function browse() {
       btn.textContent = "Send request";
     }
   };
+}
+
+function counted(n, unit) {
+  return `${n} ${unit}${n === 1 ? "" : "s"}`;
 }
 
 function practice(id, label = "Practice", primary = false, disabled = false) {
@@ -272,13 +404,14 @@ async function classroom() {
       const sets = await fetchStudentQuestionSets(id);
       $("sets").innerHTML =
         sets
-          .map((s) => {
+          .map((s, i) => {
             const resume = s.latest_status === "in_progress";
-            return `<article class="status-row"><span class="tile">${icon("clipboard-list")}</span><div>
-          <h3>${esc(s.title)}</h3><p>${s.course_id !== id ? esc(s.course_title) + " · " : ""}${s.question_count} questions · ${s.total_marks} marks${s.best_marks != null ? ` · Best ${s.best_marks}/${s.total_marks} (${s.best_percentage}%)` : ""}</p>
+            return `<article class="status-row set-row" data-state="${resume ? "started" : s.attempts_count ? "done" : "new"}">
+              <span class="tile">${resume ? icon("play") : s.attempts_count ? icon("check") : String(i + 1).padStart(2, "0")}</span><div>
+          <h3>${esc(s.title)}</h3><p>${s.course_id !== id ? esc(s.course_title) + " · " : ""}${counted(s.question_count, "question")} · ${counted(s.total_marks, "mark")}${s.best_marks != null ? ` · Best ${s.best_marks}/${s.total_marks} (${s.best_percentage}%)` : ""}</p>
           ${s.description ? `<p>${esc(s.description)}</p>` : ""}</div><div class="actions">
-          ${s.latest_submission_id ? `<a href="assessment.html?submission_id=${s.latest_submission_id}" class="btn btn-sm">${resume ? "Resume" : "View result"}</a>` : ""}
-          ${resume ? "" : `<button class="btn btn-sm" data-set="${s.id}">${s.attempts_count ? "Try again" : "Start set"} ${icon("arrow-right")}</button>`}</div></article>`;
+          ${s.latest_submission_id ? `<a href="assessment.html?submission_id=${s.latest_submission_id}" class="btn btn-sm ${resume ? "primary" : ""}">${resume ? "Resume" : "View result"}</a>` : ""}
+          ${resume ? "" : `<button class="btn btn-sm ${!s.attempts_count && i === 0 ? "primary" : ""}" data-set="${s.id}">${s.attempts_count ? "Try again" : "Start set"} ${icon("arrow-right")}</button>`}</div></article>`;
           })
           .join("") ||
         empty(
@@ -286,6 +419,24 @@ async function classroom() {
           "Your teacher’s published sets will appear here.",
           "clipboard-list",
         );
+      if (sets.length) {
+        const done = sets.filter((s) => s.attempts_count).length;
+        $("sets").insertAdjacentHTML(
+          "afterbegin",
+          `<div class="between set-progress"><div>
+          <strong>${done} of ${sets.length} sets completed</strong>
+          <progress value="${done}" max="${sets.length}" aria-label="Question sets completed"></progress>
+          </div>
+          <select class="field compact" id="set-filter" aria-label="Filter question sets">
+          <option value="">All sets</option><option value="new">Not started</option><option value="started">In progress</option><option value="done">Completed</option></select></div>
+          <p id="empty-filter" class="status-note" hidden>No sets with that status.</p>`,
+        );
+        $("set-filter").onchange = (e) => {
+          const rows = [...$("sets").querySelectorAll("[data-state]")];
+          rows.forEach((row) => (row.hidden = !!e.target.value && row.dataset.state !== e.target.value));
+          $("empty-filter").hidden = rows.some((row) => !row.hidden);
+        };
+      }
     },
     topics: async () => {
       const progress = await fetchStudentProgress();
@@ -295,7 +446,7 @@ async function classroom() {
           .map((t) => {
             const p = byTopic.get(t.id);
             return `<article class="status-row"><span class="tile">${icon("book-open")}</span><div><h3>${esc(t.title)}</h3>
-        <p>${source(t)}${t.question_count} questions · ${p?.total_attempts ? mastery(p.mastery_probability) + " mastery · " + esc(p.recommended_difficulty) : "Starts easy"}</p>
+        <p>${source(t)}${counted(t.question_count, "question")} · ${p?.total_attempts ? mastery(p.mastery_probability) + " mastery · " + esc(p.recommended_difficulty) : "Starts easy"}</p>
         ${t.description ? `<p>${esc(t.description)}</p>` : ""}</div>${practice(t.id, "Practice", false, !t.question_count)}</article>`;
           })
           .join("") || empty("No practice topics yet");
@@ -312,6 +463,40 @@ async function classroom() {
     });
   });
 }
+function activityFilters(target, items, paint) {
+  const filter = document.createElement("div");
+  filter.className = "filters activity-filters";
+  filter.innerHTML = `<div class="search">${icon("search")}<input type="search" class="field" aria-label="Search attempts" placeholder="Search by course or activity"></div>
+    <select aria-label="Practice location" class="field compact"><option value="">All locations</option><option value="self">Self-study</option><option value="class">Classroom</option></select>
+    <select aria-label="Completion" class="field compact"><option value="">All statuses</option><option value="active">In progress</option><option value="done">Completed</option></select>`;
+  const table = $(target).closest(".table-wrap");
+  table.before(filter);
+  const search = filter.querySelector("input");
+  const [scope, state] = filter.querySelectorAll("select");
+  const kind = $("marks-filter");
+  const render = () => {
+    const text = search.value.trim().toLowerCase();
+    const matches = items.filter(
+      (i) =>
+        (!scope.value || scope.value === (i.classroom_id ? "class" : "self")) &&
+        (!state.value || state.value === (i.status === "in_progress" ? "active" : "done")) &&
+        (!kind?.value || kind.value === (i.kind === "question_set" ? "sets" : "quiz")) &&
+        (i.title + " " + i.course_title).toLowerCase().includes(text),
+    );
+    paint(matches);
+    if (!matches.length && items.length) {
+      $(target).querySelector("td").innerHTML = empty(
+        "No matching attempts",
+        "Try a different term or filter.",
+        "search",
+      );
+    }
+  };
+  if (kind) kind.onchange = render;
+  filter.oninput = render;
+  filter.hidden = !items.length;
+  render();
+}
 async function profile() {
   const prof = await fetchStudentProfile();
   $("profile-name").textContent = prof.full_name;
@@ -324,11 +509,9 @@ async function profile() {
     ? prof.total_marks_earned + " / " + prof.total_marks_possible
     : "—";
   $("prof-avg").textContent = pct(prof.average_percentage);
-  const filter = $("marks-filter");
-  function render() {
+  activityFilters("profile-history-body", prof.history, (items) => {
     $("profile-history-body").innerHTML =
-      prof.history
-        .filter((i) => !filter.value || (i.kind === "question_set" ? "sets" : "quiz") === filter.value)
+      items
         .map((i) => {
           const set = i.kind === "question_set";
           const complete = ["submitted", "completed"].includes(i.status);
@@ -339,23 +522,23 @@ async function profile() {
         })
         .join("") ||
       `<tr><td colspan="6">${empty("No attempts yet", "Completed work and scores will appear here.", "award")}</td></tr>`;
-  }
-  filter.onchange = render;
-  render();
+  });
 }
 async function historyPage() {
   const { history: items } = await fetchStudentProfile();
-  $("history-table-body").innerHTML =
-    items
-      .map((i) => {
-        const done = i.status !== "in_progress";
-        return `<tr><td><strong>${esc(i.title)}</strong><p>${scopeLabel(i)} · ${esc(i.course_title)}</p></td>
+  activityFilters("history-table-body", items, (matches) => {
+    $("history-table-body").innerHTML =
+      matches
+        .map((i) => {
+          const done = i.status !== "in_progress";
+          return `<tr><td><strong>${esc(i.title)}</strong><p>${scopeLabel(i)} · ${esc(i.course_title)}</p></td>
       <td>${done ? i.marks_obtained + "/" + i.total_marks_possible + " · " + pct(i.percentage) : "—"}</td><td>${date(i.date)}</td>
       <td><span class="badge ${done ? "badge-success" : "badge-warning"}">${done ? "Completed" : "In progress"}</span></td>
       <td><a class="btn btn-sm" href="${i.result_url}">${done ? "Results" : "Resume"}</a></td></tr>`;
-      })
-      .join("") ||
-    `<tr><td colspan="5">${empty("No attempts yet", "Start with an open course.", "history")}</td></tr>`;
+        })
+        .join("") ||
+      `<tr><td colspan="5">${empty("No attempts yet", "Start with an open course.", "history")}</td></tr>`;
+  });
 }
 
 // Resume an unfinished set first, then offer the next unattempted unit.
@@ -373,7 +556,8 @@ async function startCourse(id) {
   throw new Error("There are no practice questions in this course yet.");
 }
 
-workspace("student", (page) => {
+workspace("student", (page, user) => {
+  if (["dashboard", "courses"].includes(page)) library(user.id);
   document.addEventListener("click", async (e) => {
     const button = e.target.closest("[data-topic],[data-set],[data-start]");
     if (!button || button.disabled) return;

@@ -63,7 +63,25 @@
               classroom
             </button>
           </header>
-          <section class="stats-grid">
+          <section class="next-card teaching-start" id="teaching-start" hidden>
+            <div class="next-copy">
+              <span class="kicker"
+                ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#graduation-cap" /></svg
+                >Classroom setup</span
+              >
+              <h2>Bring your class together</h2>
+              <p>
+                Create a classroom, share its code and approve your students. Then assign a course or
+                build your own question set.
+              </p>
+              <button class="btn primary" data-dialog="new-class">
+                Create your first classroom
+                <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#arrow-right" /></svg>
+              </button>
+            </div>
+            <div class="scene" aria-hidden="true"></div>
+          </section>
+          <section class="stats-grid" id="teaching-metrics">
             <div class="stat-card">
               <span class="stat-label"
                 ><svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#book-open" /></svg
@@ -95,7 +113,7 @@
               ><strong class="stat-value loading-value" id="stat-cohort-accuracy"></strong>
             </div>
           </section>
-          <div class="teach-grid">
+          <div class="teach-grid" id="class-overview">
             <section class="card">
               <div class="card-header">
                 <h2>My classrooms</h2>
@@ -132,9 +150,24 @@
               </section>
             </div>
           </div>
-          <section class="card">
+          <div class="teach-grid" id="public-panel">
+            <section class="card">
+              <div class="card-header">
+                <h2>Public courses</h2>
+                <a href="courses.html" class="small">Manage courses</a>
+              </div>
+              <div id="public-materials" class="class-list">
+                <div class="loading-line" aria-label="Loading"></div>
+              </div>
+            </section>
+            <section class="card" id="assignment-links">
+              <div class="card-header"><h2>Assign material</h2></div>
+              <div id="class-shortcuts"><div class="loading-line" aria-label="Loading"></div></div>
+            </section>
+          </div>
+          <section class="card" id="teaching-heatmap">
             <div class="card-header">
-              <h2 class="card-title">Topic mastery</h2>
+              <h2 class="card-title">Classroom mastery</h2>
               <div class="heatmap-legend" aria-label="Heatmap Colour Legend">
                 <span class="legend-item"
                   ><span class="legend-swatch heatmap-red"></span> &lt;40% (Low)</span

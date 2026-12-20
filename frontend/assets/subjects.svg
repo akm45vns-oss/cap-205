@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".8" fill="#204f43" opacity=".36"/></pattern>
+  <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M1 0V4" stroke="#0b5143" stroke-width=".9"/></pattern>
+  <g id="cube" stroke="#144937" stroke-linejoin="round" stroke-width="1.5"><path d="m0 0 25-13L50 0v27L25 40 0 27z" fill="#f8f6e4"/><path d="m0 0 25 13 25-13v27L25 40 0 27Z" fill="#26725e"/><path d="M0 0v27l25 13V13Z" fill="#bee1cc"/><path d="M0 0v27l25 13V13Z" fill="url(#hatch)"/></g>
+  <g id="disc" stroke="#134c3d" stroke-width="1.6">
+    <path d="M-47 0V16a47 15 0 0 0 94 0V0Z" fill="#20735d"/>
+    <path d="M-45 1v15q3 10 32 13V8" fill="#9ac7af" stroke="none"/>
+    <ellipse rx="47" ry="15" fill="#fffae6"/>
+    <ellipse rx="35" ry="10" fill="url(#dots)" stroke="none"/>
+    <circle cx="26" cy="19" r="2" fill="#fff9e7" stroke="none"/>
+  </g>
+  <g id="terminal" stroke="#17483b" stroke-width="1.8"><rect width="93" height="66" rx="6" fill="#f9f9ed"/><path d="M0 14H93"/><path d="M7 7h3m3 0h3m3 0h3" stroke-width="3"/></g>
+  <path id="page" d="M0 0Q21-12 49 6V65Q24 47 0 58Z" stroke-linejoin="round" stroke="#134933" stroke-width="1.8"/>
+ </defs>
+ <symbol id="code" viewBox="0 0 200 128">
+  <g transform="translate(49 16) skewY(-8)">
+   <use href="#terminal" x="13" y="11"/>
+   <use href="#terminal" x="-6" y="30"/>
+   <path d="m28 58-11 10 11 9m21-19 11 10-11 9m-6-25-9 29" fill="none" stroke="#14634d" stroke-width="4"/>
+  </g>
+ </symbol>
+ <symbol id="data" viewBox="0 0 200 128">
+   <use href="#disc" x="100" y="78"/><use href="#disc" x="100" y="51"/><use href="#disc" x="100" y="24"/>
+ </symbol>
+ <symbol id="logic" viewBox="0 0 200 128">
+   <use href="#cube" x="48" y="63"/><use href="#cube" x="102" y="63"/><use href="#cube" x="75" y="79"/><use href="#cube" x="75" y="27"/>
+ </symbol>
+ <symbol id="model" viewBox="0 0 200 128">
+  <path d="m18 80 93-49 72 30-89 56Z" fill="url(#dots)"/>
+  <g stroke="#1a6350" fill="none" stroke-width="1.5">
+   <path d="M19 79c26-12 26-58 52-64s30 50 56 29"/><path d="M23 82c26-12 26-58 52-64s30 50 56 29"/><path d="M27 85c26-12 26-58 52-64s30 50 56 29"/><path d="M31 88c26-12 26-58 52-64s30 50 56 29"/><path d="M35 91c26-12 26-58 52-64s30 50 56 29"/><path d="M39 94c26-12 26-58 52-64s30 50 56 29"/><path d="M43 97c26-12 26-58 52-64s30 50 56 29"/><path d="M47 100c26-12 26-58 52-64s30 50 56 29"/><path d="M51 103c26-12 26-58 52-64s30 50 56 29"/><path d="M55 106c26-12 26-58 52-64s30 50 56 29"/><path d="M59 109c26-12 26-58 52-64s30 50 56 29"/><path d="M63 112c26-12 26-58 52-64s30 50 56 29"/><path d="M67 115c26-12 26-58 52-64s30 50 56 29"/><path d="M71 118c26-12 26-58 52-64s30 50 56 29"/>
+   <path d="m19 79 52 39"/><path d="m36 65 52 39"/><path d="m47 47 52 39"/><path d="m57 26 52 39"/><path d="m70 15 52 39"/><path d="m83 17 52 39"/><path d="m96 33 52 39"/><path d="m111 45 52 39"/><path d="m127 44 52 39"/>
+  </g>
+  <circle cx="104" cy="40" r="5" fill="#134d3a"/>
+ </symbol>
+ <symbol id="vision" viewBox="0 0 200 128">
+  <g transform="translate(100 64)" stroke="#155744" fill="none" stroke-width="1.3">
+    <ellipse rx="73" ry="24" transform="rotate(0) scale(.77)"/><ellipse rx="73" ry="24" transform="rotate(15) scale(.77)"/><ellipse rx="73" ry="24" transform="rotate(30) scale(.77)"/><ellipse rx="73" ry="24" transform="rotate(45) scale(.77)"/><ellipse rx="73" ry="24" transform="rotate(60) scale(.77)"/><ellipse rx="73" ry="24" transform="rotate(75) scale(.77)"/><ellipse rx="73" ry="24" transform="rotate(90) scale(.77)"/><ellipse rx="73" ry="24" transform="rotate(105) scale(.77)"/><ellipse rx="73" ry="24" transform="rotate(120) scale(.77)"/><ellipse rx="73" ry="24" transform="rotate(135) scale(.77)"/><ellipse rx="73" ry="24" transform="rotate(150) scale(.77)"/><ellipse rx="73" ry="24" transform="rotate(165) scale(.77)"/>
+    <circle r="18" fill="#fdfce9"/><circle r="9" fill="#0f5942"/>
+  </g>
+ </symbol>
+ <symbol id="book" viewBox="0 0 200 128">
+   <g transform="translate(42 34) rotate(-8 58 38)">
+     <path d="M0 0q32-10 58 5Q84-10 116 0V72Q86 62 58 76 27 62 0 72Z" fill="#1d634e"/>
+     <g fill="#fffbe4"><use href="#page" x="9" y="1"/><use href="#page" transform="translate(107 1) scale(-1 1)"/><use href="#page" x="9" y="-6"/><use href="#page" transform="translate(107 -6) scale(-1 1)"/></g>
+     <path d="M16 4q18-5 34 3M16 12q18-5 34 3M16 20q18-5 34 3M16 28q18-5 34 3M16 36q18-5 34 3" fill="none" stroke="#235749" stroke-width="1.5"/>
+     <path d="M74 0v35l8-8 7 5V-5Z" fill="#72a384"/>
+   </g>
+ </symbol>
+</svg>

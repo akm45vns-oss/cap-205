@@ -60,7 +60,7 @@
               <p>Practice on your own. Your results are private.</p>
             </div>
           </header>
-          <div class="filters">
+          <div class="filters library-filters">
             <div class="search">
               <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#search" /></svg
               ><input
@@ -70,6 +70,18 @@
                 type="search"
                 placeholder="Search courses"
               />
+            </div>
+            <button class="btn" id="saved-only" aria-pressed="false">
+              <svg class="ico" aria-hidden="true"><use href="/assets/icons.svg#bookmark" /></svg>Saved
+              <span id="saved-count">0</span>
+            </button>
+            <div class="layout-options" role="group" aria-label="Course display">
+              <button class="icon-btn" aria-pressed="true" data-view="grid" aria-label="Grid view">
+                <svg class="ico"><use href="/assets/icons.svg#grid-2x2" /></svg>
+              </button>
+              <button class="icon-btn" aria-pressed="false" data-view="list" aria-label="List view">
+                <svg class="ico"><use href="/assets/icons.svg#list" /></svg>
+              </button>
             </div>
           </div>
           <div id="all-courses-grid" class="course-grid">
