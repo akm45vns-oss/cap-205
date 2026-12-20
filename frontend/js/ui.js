@@ -160,6 +160,12 @@ function quickSearch(role) {
   }
   field.oninput = render;
   field.onkeydown = (e) => {
+    // A native search input consumes Escape to clear its value first.
+    if (e.key === "Escape") {
+      e.preventDefault();
+      dialog.close();
+      return;
+    }
     if (e.key === "Enter") {
       e.preventDefault();
       list.children[index]?.click();
