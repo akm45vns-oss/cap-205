@@ -203,8 +203,9 @@ def test_one_set_in_three_contexts(client, as_role, test_db_session_factory):
     assert sets(cid)[0]["attempts_count"] == 1
 
 
-def test_legacy_migration_is_idempotent_and_preserves_work():
+def test_legacy_migration_is_idempotent_and_preserves_work(request):
     engine = create_engine("sqlite://")
+    request.addfinalizer(engine.dispose)
     with engine.begin() as conn:
         for sql in (
             "CREATE TABLE courses(id INTEGER PRIMARY KEY, title TEXT)",
